@@ -1,0 +1,27 @@
+# Teaching catalog: table data grouped by domain.
+# domain -> section heading (English only)
+# items   -> table rows:
+#   title  -> row title
+#   desc   -> optional one-line summary under the title
+#   slides -> slides page URL (relative, may be empty)
+#   video  -> video URL (Bilibili / YouTube, may be empty)
+#   pdf    -> PDF URL (may be empty)
+#   date   -> e.g. "2022 Fall", "2026-10"
+# Domains without items render a "No content yet." placeholder row.
+
+- domain: Database Systems
+  items:
+    - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
+      slides: /teaching/cmu-15445-lec01.html
+      video: ""
+      pdf: ""
+      date: "2022 Fall"
+
+- domain: Storage Systems
+  items: []
+
+- domain: Autonomous Driving
+  items: []
+
+- domain: Embodied Intelligence
+  items: []

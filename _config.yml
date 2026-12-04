@@ -34,3 +34,5 @@ exclude:
   - Gemfile.lock
   - .gitignore
   - .codebuddy
+  - slides
+  - tools

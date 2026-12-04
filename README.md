@@ -23,12 +23,17 @@ bundle exec jekyll serve --livereload
 ├── _includes/           # 头部、侧边栏、页脚片段
 ├── _data/
 │   ├── semesters.yml    # 学期元数据（侧边栏与课程卡片自动生成）
-│   └── lectures.yml     # 各学期讲座列表
+│   ├── lectures.yml     # 各学期讲座列表
+│   └── slides.yml       # Teaching 领域表格（标题 / Slides / Video / PDF / 时间）
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
-├── assets/              # 样式与脚本
+├── slides/              # Teaching 的 Markdown 源文件（不参与 Jekyll 构建）
+├── teaching/            # 编译生成的 slides 页面与共享静态资源
+├── tools/               # slides 编译脚本（Reveal.js / KaTeX 静态资源）
+├── assets/              # 站点样式与脚本
 ├── index.html           # 主页
 ├── about.html           # 关于课程 / FAQ
-└── lectures.html        # 讲座与视频总览
+├── lectures.html        # 讲座与视频总览
+└── teaching.html        # Teaching 总览
 ```
 
 ## 维护指南
@@ -67,6 +72,51 @@ bundle exec jekyll serve --livereload
    ```
 
 **补全已有学期的讲座/视频**：直接编辑 `_data/lectures.yml` 中对应 `slug` 下的 `items` 即可，页面会自动更新。
+
+**新增 / 更新 Teaching Slides**：
+
+Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown），源文件放在 `slides/`，编译后输出到 `teaching/`。
+
+1. 编写 `slides/<deck>.md`。分隔符与 feynman 一致：
+   - `---`：新的横向幻灯片（章节）
+   - `----`：当前章节内的纵向幻灯片
+   - `--`：fragment，逐步显示
+   - `++++`：auto-animate 分步
+   - `+++++`：front matter 与正文的分隔线
+
+   文件开头可写 `title`、`author`、`departments`（含图片）、`bilibili`，参考 `slides/cmu-15445-lec01.md`：
+   ```yaml
+   title: Relational Model & Algebra
+   author:
+     name: 姚军
+     url: https://space.bilibili.com/30639161
+   departments:
+     - name: B站：我不是匠人
+       url: https://space.bilibili.com/30639161
+       img: ./img/head.jpg
+   bilibili: https://www.bilibili.com/video/BV...
+   ```
+2. 编译（Python 3.10+，推荐 uv）：
+   ```bash
+   uv run --with-requirements tools/requirements.txt python tools/build_slides.py
+   # 只编译单个文件
+   uv run --with-requirements tools/requirements.txt python tools/build_slides.py slides/cmu-15445-lec01.md
+   ```
+   输出为 `teaching/<deck>.html`，Reveal / KaTeX 等共享资源位于 `teaching/static/`。
+3. 在 `_data/slides.yml` 对应领域（Database Systems / Storage Systems / Autonomous Driving / Embodied Intelligence）的 `items` 中登记一行：
+   ```yaml
+   - domain: Database Systems
+     items:
+       - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
+         desc: One-line summary under the title (optional).
+         slides: /teaching/cmu-15445-lec01.html
+         video: https://www.bilibili.com/video/BV...
+         pdf: https://example.com/slides.pdf
+         date: "2022 Fall"
+   ```
+   `slides` / `video` / `pdf` 留空时表格中显示为横线；新增领域时在文件末尾追加一个带 `domain`、`items` 的条目即可。
+
+> `slides/` 与 `tools/` 已在 `_config.yml` 中排除，不会进入站点；`teaching/` 下的 HTML 与 static 是构建产物，需要一并提交，GitHub Pages 才能直接访问。
 
 ## 部署
 

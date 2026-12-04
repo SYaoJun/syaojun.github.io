@@ -4,7 +4,7 @@
   {% include head.html %}
 </head>
 <body{% if page.home %} class="home-page"{% endif %}>
-  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <a class="skip-link" href="#main-content">{{ page.skip_link | default: "跳到主要内容" }}</a>
 
   {% include header.html %}
 

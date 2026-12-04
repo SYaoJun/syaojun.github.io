@@ -1,0 +1,69 @@
+---
+layout: page
+title: Teaching
+description: Course videos, slides, and PDFs organized by domain.
+lang: en
+skip_link: Skip to main content
+---
+
+<h1>Teaching</h1>
+<p class="page-intro">
+  Course videos, slides, and PDFs, organized by domain.
+</p>
+
+<div class="info">
+  &#x1F517; Channels:
+  <a href="https://space.bilibili.com/30639161" target="_blank" rel="noopener">Bilibili</a> &middot;
+  <a href="https://www.youtube.com/@wbsjr" target="_blank" rel="noopener">YouTube</a>
+</div>
+
+{% for section in site.data.slides %}
+{% assign items = section.items | default: empty %}
+<h2 id="{{ section.domain | slugify }}" class="teaching-domain">{{ section.domain }}</h2>
+<div class="table-scroll">
+  <table class="teaching-table">
+    <thead>
+      <tr>
+        <th scope="col">Title</th>
+        <th scope="col" class="col-resource">Slides</th>
+        <th scope="col" class="col-resource">Video</th>
+        <th scope="col" class="col-resource">PDF</th>
+        <th scope="col" class="col-date">Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if items.size > 0 %}
+        {% for item in items %}
+        {% assign slides = item.slides | default: "" | strip %}
+        {% assign video = item.video | default: "" | strip %}
+        {% assign pdf = item.pdf | default: "" | strip %}
+        <tr>
+          <td>
+            {% if slides != "" %}
+            <a href="{{ slides | relative_url }}">{{ item.title }}</a>
+            {% else %}
+            {{ item.title }}
+            {% endif %}
+            {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if pdf != "" %}<a href="{{ pdf }}" target="_blank" rel="noopener">PDF</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-date">{{ item.date }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="5" class="empty-row">No content yet.</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}

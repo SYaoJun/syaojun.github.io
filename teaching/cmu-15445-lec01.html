@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>Relational Model &amp; Algebra</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 13px;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="relational-model-algebra" class="text-2xl mt-2 font-sans">Relational Model &amp; Algebra</h1>
+<p class="font-serif my-1">从「表」到「算子」：关系数据库的形式化基础</p><div class="font-serif my-1">
+    <div class="py-16">
+        <p class="font-serif my-1">
+            <a href="https://space.bilibili.com/30639161" class="text-amber-900">
+                姚军
+            </a>
+        </p>
+        
+        <p style="font-size: 24px;" class="font-serif my-1">
+            <a>CMU 15-445/645 · Lecture 01</a>
+        </p>
+        
+    </div>
+    <div class="row">
+        
+        <div class="author-affiliation">
+            <a href="https://space.bilibili.com/30639161" class="text-amber-900">
+                <p class="font-serif my-1">B站：我不是匠人</p>
+                
+                <img class="inline-img h-24" src="./static/img/a8f96b59a09a2148.jpg" style="display: inline-block;"/>
+                
+            </a>
+        </div>
+        
+    </div>
+</div></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">本节内容</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">数据模型的三个层次</li>
+<li class="ml-8">关系、Schema 与 Instance</li>
+<li class="ml-8">键：Superkey / Candidate / Primary / Foreign</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">关系代数：选择、投影、连接、集合运算</li>
+<li class="ml-8">SQL 与关系代数的对应关系</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">关系模型</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">数据库在描述什么？</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>概念模型</strong>：面向用户与业务，实体、属性、关系，例如 ER 图。</li>
+<li class="ml-8"><strong>逻辑模型</strong>：面向数据库设计，关系模型、文档模型、图模型……</li>
+<li class="ml-8"><strong>物理模型</strong>：面向存储与执行，页、索引、Buffer Pool、执行算子。</li>
+</ul>
+<p class="font-serif my-1">关系模型属于逻辑层：它规定数据「长什么样」，但不规定数据「怎么存」。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">关系 = 表</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Relation</strong>：一张表，本质是无序行的集合</li>
+<li class="ml-8"><strong>Tuple</strong>：一行记录</li>
+<li class="ml-8"><strong>Attribute</strong>：一列，带名字与类型</li>
+<li class="ml-8"><strong>Domain</strong>：属性的取值范围</li>
+</ul>
+<p class="font-serif my-1">Schema 描述表的结构；Instance 是某一时刻的数据。</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">student</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">sid</span><span class="w">   </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">name</span><span class="w">  </span><span class="nb">VARCHAR</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">age</span><span class="w">   </span><span class="nb">SMALLINT</span>
+<span class="p">);</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">键</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Superkey</strong>：能唯一标识一行记录的属性集合。</li>
+<li class="ml-8"><strong>Candidate Key</strong>：最小的 superkey，去掉任一属性后不再唯一。</li>
+<li class="ml-8"><strong>Primary Key</strong>：被选中的 candidate key，用于标识行。</li>
+<li class="ml-8"><strong>Foreign Key</strong>：引用另一张表的 primary key，用来表达关联。</li>
+</ul>
+<p class="font-serif my-1">主键的选择会影响索引与存储布局 —— 这不只是逻辑层的问题。</p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">关系代数</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">选择与投影</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>σ Selection</strong>：按条件筛选行，$\sigma_{age &gt; 20}(student)$，对应 SQL 的 <code>WHERE age &gt; 20</code></li>
+<li class="ml-8"><strong>π Projection</strong>：挑选列并去重，$\pi_{name, age}(student)$，对应 SQL 的 <code>SELECT DISTINCT name, age</code></li>
+</ul>
+<p class="font-serif my-1">关系代数是封闭的：每个算子的输入与输出都是关系，因此可以任意组合。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">连接的三种写法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Cross Product</strong>：笛卡尔积，两边元组两两配对，结果列数 = 两边列数之和。</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>Theta Join</strong>：带条件的积，$R \bowtie_\theta S = \sigma_\theta(R \times S)$</li>
+</ul></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>Natural Join</strong>：在所有同名列上做等值连接，并去掉重复列。</li>
+</ul>
+<p class="font-serif my-1">连接是最昂贵的算子之一 —— 后续课程会反复回到这里。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">集合运算与重命名</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Union / Intersection / Difference</strong>：$\cup$、$\cap$、$-$ 三个基本集合运算。</li>
+<li class="ml-8">两边必须 <strong>union-compatible</strong>：属性数量相同、类型一一对应。</li>
+<li class="ml-8"><strong>Rename</strong> $\rho$：重命名关系或属性，解决自连接中的名字冲突。</li>
+<li class="ml-8">SQL 的 <code>UNION</code> 默认去重，<code>UNION ALL</code> 保留重复。</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="sql" class="text-2xl mt-2 font-sans">SQL 与代数</h1></div></div></div></section><section><div><h2 id="sql" class="text-xl mt-2 pb-2 font-sans">一条 SQL 就是一棵代数树</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">SELECT</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">name</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">student</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">takes</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">sid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">sid</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">cid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'15-445'</span><span class="p">;</span>
+</code></pre></div>
+
+<p class="font-serif my-1">$$\pi_{name}\left(\sigma_{cid = '15-445'}\left(student \bowtie_{sid} takes\right)\right)$$</p>
+<p class="font-serif my-1">优化器的任务：在等价变换中，找到代价更低的树。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">记住这五件事</h2>
+<ol>
+<li class="ml-8">关系模型是逻辑模型：表、行、列、域。</li>
+<li class="ml-8">键约束唯一性，外键表达引用。</li>
+<li class="ml-8">关系代数是封闭的，可以任意组合。</li>
+<li class="ml-8">选择、投影、连接、集合运算是基本算子。</li>
+<li class="ml-8">SQL 查询会被编译成代数树，再交给优化器。</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢观看</h1>
+<p class="font-serif my-1">完整讲解视频：<a href="https://space.bilibili.com/30639161">B 站 @我不是匠人</a></p>
+<p class="font-serif my-1">点赞、关注、收藏。</p></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="Relational Model &amp; Algebra">1</span>
+        
+        <span class="nav-dot" data-h="1" title="关系模型">2</span>
+        
+        <span class="nav-dot" data-h="2" title="关系代数">3</span>
+        
+        <span class="nav-dot" data-h="3" title="SQL 与代数">4</span>
+        
+        <span class="nav-dot" data-h="4" title="谢谢观看">5</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

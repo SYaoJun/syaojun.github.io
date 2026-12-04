@@ -1,0 +1,26 @@
+<div class="font-serif my-1">
+    <div class="py-16">
+        <p class="font-serif my-1">
+            <a href="{{ author.url }}" class="text-amber-900">
+                {{ author.name }}
+            </a>
+        </p>
+        {% if author.date %}
+        <p style="font-size: 24px;" class="font-serif my-1">
+            <a>{{ author.date }}</a>
+        </p>
+        {% endif %}
+    </div>
+    <div class="row">
+        {% for department in departments %}
+        <div class="author-affiliation">
+            <a href="{{ department.url }}" class="text-amber-900">
+                <p class="font-serif my-1">{{ department.name }}</p>
+                {% if department.img %}
+                <img class="inline-img h-24" src="{{ department.img }}" style="display: inline-block;">
+                {% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
