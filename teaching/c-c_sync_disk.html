@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>C语言读写能有什么魔法</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div><style>
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5 {
+                  text-transform: none;
+          }
+</style>
+<h2 id="c" class="text-xl mt-2 pb-2 font-sans">C语言读写能有什么魔法</h2>
+<div align="center"> <img src="./static/img/a8f96b59a09a2148.jpg" width="150" height="150"/></div>
+
+<p class="font-serif my-1"><a href="https://space.bilibili.com/30639161">@我不是匠人</a></p></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">大纲💡</h2>
+<ol>
+<li class="ml-8">C语言读一行数据能有什么bug?</li>
+<li class="ml-8">C语言写数据为什么没有持久化？</li>
+<li class="ml-8">C++读写操作更简单还是更复杂？</li>
+</ol></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编程任务：从文件或标准输入读入一行字符串，长度不定。</h2></div></section></section><section><section><div><h2 id="11-c" class="text-xl mt-2 pb-2 font-sans">1.1 C语言读入一行数据🚀</h2>
+<hr/>
+<ul class="list-disc font-serif">
+    <li class="fragment ml-8">scanf()无法处理<font color="red">空格</font>分割的字符串</li>
+    <li class="fragment ml-8">getline()需要手动释放分配的内存</li>
+    <li class="fragment ml-8">gets()不会检查目标缓冲区是否容量大小</li>
+</ul></div></section></section><section><section><div><h2 id="12-fgets" class="text-xl mt-2 pb-2 font-sans">1.2 <code>fgets()</code>⭐️</h2>
+<hr/>
+<ul class="list-disc font-serif">
+        <li class="fragment ml-8">fgets()会将<font color="red">换行符</font>也读到目标缓冲区中</li>
+        <li class="fragment ml-8">fgets()超过限定长度将最后一个位置置为<font color="red">终止字符</font></li>
+        <li class="fragment ml-8">fgets()无法识别字符串中间出现\0到底是字符串结尾还是读到的数据，比如hi\0jack\0</li>
+</ul></div></section></section><section><section><div><h2 id="13-fgets" class="text-xl mt-2 pb-2 font-sans">1.3 <code>fgets()</code>使用样例🔥</h2>
+<p class="font-serif my-1"><code>c[1-2:]
+char enterWord[1024];
+char *ret = fgets(enterWord, sizeof(enterWord), stdin);
+if (ret != NULL) {
+    enterWord[strcspn(enterWord, "\n")] = 0;
+} else {
+    if (feof(stdin)) {
+        return 0;
+    } 
+}
+printf("enter word = %s\n", enterWord);</code></p></div></section><section><div><h2 id="21-c" class="text-xl mt-2 pb-2 font-sans">2.1 C语言写入数据到磁盘🦄</h2>
+<hr/>
+<ul class="list-disc font-serif">
+    <li class="fragment ml-8">fwrite()只是将数据写入用户态缓冲区</li>
+    <li class="fragment ml-8">write()从用户态直接写入内核态缓冲区</li>
+    <li class="fragment ml-8">但是它们都不能保证数据一定会写入磁盘！</li>
+</ul></div></section></section><section><section><div><h2 id="22-fsyncsync" class="text-xl mt-2 pb-2 font-sans">2.2 真正写入磁盘的函数<code>fsync()/sync()</code></h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="fragment ml-8">fflush()保证数据刷新到内核缓冲区，不保证持久化到磁盘</li>
+<li class="fragment ml-8">fsync()保证数据一定可以持久化到磁盘</li>
+</ul></div></section></section><section><section><div><h2 id="31-cfstream" class="text-xl mt-2 pb-2 font-sans">3.1 C++读写基于fstream🤩</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fstream&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">fstream</span><span class="w"> </span><span class="n">my_file_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">data</span><span class="p">;</span>
+<span class="w">    </span><span class="n">my_file_</span><span class="p">.</span><span class="n">open</span><span class="p">(</span><span class="s">"second.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ios_base</span><span class="o">::</span><span class="n">in</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ios_base</span><span class="o">::</span><span class="n">out</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">ios</span><span class="o">::</span><span class="n">app</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">my_file_</span><span class="p">.</span><span class="n">is_open</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">my_file_</span><span class="p">.</span><span class="n">write</span><span class="p">(</span><span class="n">data</span><span class="p">.</span><span class="n">data</span><span class="p">(),</span><span class="w"> </span><span class="n">data</span><span class="p">.</span><span class="n">size</span><span class="p">());</span>
+<span class="w">        </span><span class="n">my_file_</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Writing in file"</span><span class="p">;</span>
+<span class="w">        </span><span class="n">my_file_</span><span class="p">.</span><span class="n">close</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="32-flushsync" class="text-xl mt-2 pb-2 font-sans">3.2 持久化函数flush()和sync()🌈</h2>
+<hr/>
+<ul class="list-disc font-serif">
+    <li class="fragment ml-8">直接调用fstream中的write写入用户缓冲区</li>
+    <li class="fragment ml-8">flush()和sync()都可以保证数据写入磁盘</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">致谢🏆</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">感谢大家的支持！</li>
+<li class="ml-8">求一键三连！</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">设置动态库路径</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nb">export</span><span class="w"> </span><span class="nv">LD_LIBRARY_PATH</span><span class="o">=</span><span class="nv">$LD_LIBRARY_PATH</span>:.
+./my_program
+</code></pre></div><div class="fragment" data-fragment-index="1"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>ldconfig
+</code></pre></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="C语言读写能有什么魔法">1</span>
+        
+        <span class="nav-dot" data-h="1" title="大纲💡">2</span>
+        
+        <span class="nav-dot" data-h="2" title="编程任务：从文件或标准输入读入一行字符串，长度不定。">3</span>
+        
+        <span class="nav-dot" data-h="3" title="1.1 C语言读入一行数据🚀">4</span>
+        
+        <span class="nav-dot" data-h="4" title="1.2 `fgets()`⭐️">5</span>
+        
+        <span class="nav-dot" data-h="5" title="1.3 `fgets()`使用样例🔥">6</span>
+        
+        <span class="nav-dot" data-h="6" title="2.2 真正写入磁盘的函数`fsync()/sync()`">7</span>
+        
+        <span class="nav-dot" data-h="7" title="3.1 C++读写基于fstream🤩">8</span>
+        
+        <span class="nav-dot" data-h="8" title="3.2 持久化函数flush()和sync()🌈">9</span>
+        
+        <span class="nav-dot" data-h="9" title="致谢🏆">10</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

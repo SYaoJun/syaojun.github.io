@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>GCC &amp; Make &amp; Makefile &amp; Ninja</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="gcc-make-makefile-ninja" class="text-2xl mt-2 font-sans">GCC &amp; Make &amp; Makefile &amp; Ninja</h1>
+<p class="font-serif my-1">编译</p>
+<blockquote>
+<p class="font-serif my-1">姚军 Jason@我不是匠人</p>
+</blockquote></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">大纲</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">GCC<ul class="list-disc font-serif">
+<li class="ml-8">编译流程</li>
+<li class="ml-8">常用参数</li>
+<li class="ml-8">静态库与动态库</li>
+</ul>
+</li>
+<li class="ml-8">Make<ul class="list-disc font-serif">
+<li class="ml-8">并行执行</li>
+</ul>
+</li>
+<li class="ml-8">Makefile<ul class="list-disc font-serif">
+<li class="ml-8">宏变量</li>
+<li class="ml-8">内置变量</li>
+<li class="ml-8">隐式规则</li>
+<li class="ml-8">伪目标</li>
+</ul>
+</li>
+<li class="ml-8">Ninja<ul class="list-disc font-serif">
+<li class="ml-8">查看依赖项</li>
+</ul>
+</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="gcc" class="text-2xl mt-2 font-sans">GCC</h1>
+<blockquote>
+<p class="font-serif my-1">目标：掌握生成二进制、静态库、动态库和常用参数的含义</p>
+</blockquote></div></div></div></section><section><div><h2 id="gcc" class="text-xl mt-2 pb-2 font-sans">GCC 编译器</h2>
+<blockquote>
+<p class="font-serif my-1">C/C++是高级语言，计算机只能识别机器代码，GCC就是起转换的功能 </p>
+</blockquote><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">GCC不同版本在不同Linux发行版本的支持</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Linux发行版</th>
+<th>GCC版本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubuntu 20.04</td>
+<td>9.3.0</td>
+</tr>
+<tr>
+<td><red>Ubuntu 22.04</red></td>
+<td>11.2.0</td>
+</tr>
+<tr>
+<td>Ubuntu 24.04</td>
+<td>13.2.0</td>
+</tr>
+<tr>
+<td>CentOS 7</td>
+<td>4.8.5</td>
+</tr>
+<tr>
+<td>CentOS 8</td>
+<td>8.3.1</td>
+</tr>
+</tbody>
+</table></div></div></section><section><div><h2 id="gccc" class="text-xl mt-2 pb-2 font-sans">GCC版本与C++版本的关系</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><red><strong>GCC 11</strong></red>: C++20, C++23 (部分支持)</li>
+<li class="ml-8"><strong>GCC 12</strong>: C++20, C++23</li>
+<li class="ml-8"><strong>GCC 13</strong>: C++20, C++23, C++26 (实验性)</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">Ubuntu安装GCC</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>apt<span class="w"> </span>udpate<span class="w"> </span>-y
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>gcc<span class="w"> </span>-y<span class="w"> </span>
+<span class="c1"># 安装多个开发工具，包括gcc，g++，make等</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>-y<span class="w"> </span>
+</code></pre></div></div></div></section><section><div><h2 id="gcc" class="text-xl mt-2 pb-2 font-sans">GCC生成二进制</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">格式</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>gcc<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span><span class="w"> </span><span class="o">[</span>infile<span class="o">(</span>s<span class="o">)]</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">以下是一个简单的 GCC 编译示例：</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>gcc<span class="w"> </span>-o<span class="w"> </span>hello<span class="w"> </span>hello.c
+</code></pre></div>
+
+<blockquote>
+<p class="font-serif my-1">这条命令将 hello.c 源文件编译成名为 hello 的可执行文件。</p>
+</blockquote></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">从源文件到二进制的过程</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>预处理（Preprocessing）</strong>：<ul class="list-disc font-serif">
+<li class="ml-8">使用预处理器（如<code>cpp</code>）处理源文件中的宏定义、头文件包含和条件编译指令。</li>
+<li class="ml-8">生成扩展名为<code>.i</code>的中间文件。</li>
+</ul>
+</li>
+</ul>
+<div align="center"> <img src="./static/img/ab440eb50b795f95.png" width="350" height="250"/></div></div></section><section><div><h2 id="-2" class="text-xl mt-2 pb-2 font-sans">从源文件到二进制的过程-2</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>编译（Compilation）</strong>：<ul class="list-disc font-serif">
+<li class="ml-8">将预处理后的文件转换为汇编代码。</li>
+<li class="ml-8">生成扩展名为<code>.s</code>的<red>汇编文件</red>。</li>
+</ul>
+</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>汇编（Assembly）</strong>：<ul class="list-disc font-serif">
+<li class="ml-8">将汇编代码转换为机器码。</li>
+<li class="ml-8">生成扩展名为<code>.o</code>的<red>目标文件</red>。</li>
+</ul>
+</li>
+</ul></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>链接（Linking）</strong>：<ul class="list-disc font-serif">
+<li class="ml-8">将多个目标文件和库文件链接成一个可执行文件。</li>
+<li class="ml-8">生成最终的二进制文件（如<code>a.out</code>）。</li>
+</ul>
+</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编译参数</h2>
+<p class="font-serif my-1">每个步骤都可以通过相应的GCC命令来完成，例如：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>gcc<span class="w"> </span>-E<span class="w"> </span>source.c<span class="w"> </span>-o<span class="w"> </span>source.i<span class="w">   </span><span class="c1"># 预处理</span>
+<span class="c1"># 生成汇编代码</span>
+gcc<span class="w"> </span>-S<span class="w"> </span>source.i<span class="w"> </span>-o<span class="w"> </span>source.s<span class="w">   </span><span class="c1"># 编译</span>
+<span class="c1"># 执行汇编，生成对象库（机器码）</span>
+gcc<span class="w"> </span>-c<span class="w"> </span>source.s<span class="w"> </span>-o<span class="w"> </span>source.o<span class="w">   </span><span class="c1"># 汇编</span>
+gcc<span class="w"> </span>source.o<span class="w"> </span>-o<span class="w"> </span>executable<span class="w">    </span><span class="c1"># 链接</span>
+</code></pre></div></div></section><section><div><h2 id="gcc" class="text-xl mt-2 pb-2 font-sans">GCC其他参数</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>-O0</code>：不进行优化（默认）。</li>
+<li class="ml-8"><code>-O1</code>：进行基本优化。</li>
+<li class="ml-8"><code>-O2</code>：进行更高级的优化，不会进行空间换时间的优化。</li>
+<li class="ml-8"><code>-O3</code>：进行最高级别的优化，包括空间换时间的优化。</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><code>-g</code>：生成调试信息。</li>
+<li class="ml-8"><code>-Wall</code>：启用所有常见的警告。</li>
+<li class="ml-8"><code>-Werror</code>：将所有警告视为错误。</li>
+</ul></div></div></section><section><div><h2 id="gcc-2" class="text-xl mt-2 pb-2 font-sans">GCC其他参数-2</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>-std=c89</code>：使用ANSI C标准（C89）。</li>
+<li class="ml-8"><code>-std=c99</code>：使用C99标准。</li>
+<li class="ml-8"><code>-std=c11</code>：使用C11标准。</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><code>-I&lt;dir&gt;</code>：添加头文件搜索路径。</li>
+<li class="ml-8"><code>-L&lt;dir&gt;</code>：添加库文件搜索路径。</li>
+<li class="ml-8"><code>-l&lt;name&gt;</code>：链接库文件。</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">链接静态库与动态库</h2>
+<blockquote>
+<p class="font-serif my-1">生成库文件方便其他程序直接使用而不用再实现一遍
+无论是静态库文件还是动态库文件，都是由目标文件.o创建的
+- 静态库</p>
+</blockquote>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 静态库libhello.a</span>
+gcc<span class="w"> </span>main.c<span class="w"> </span>-L.<span class="w"> </span>-lhello
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">动态库</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 动态库libhello.so</span>
+gcc<span class="w"> </span>main.c<span class="w"> </span>-L.<span class="w"> </span>-lhello
+</code></pre></div>
+
+<blockquote>
+<p class="font-serif my-1">动态库的头文件通常在编译阶段指定-I/local/include</p>
+</blockquote></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">静态库与动态库</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><red><strong>静态库</strong></red>：命名方式为lib开头加上自定义的静态库名，然后以.a结尾。静态库实际上是一组目标文件的集合，在链接阶段与调用的程序生成可执行文件。<ul class="list-disc font-serif">
+<li class="ml-8">优点：代码加载速度快，发布程序时，不需要提供对应的库；</li>
+<li class="ml-8">缺点：可执行文件体积大，同时如果静态库有修改，调用的程序需要重新编译，而编译的耗时比较久。</li>
+</ul>
+</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><red><strong>动态库</strong></red>：命名方式为lib开头加上自定义的动态库名，然后以.so结尾。动态库首先生成与位置无关的目标文件，然后在运行时加载到内存。<ul class="list-disc font-serif">
+<li class="ml-8">优点：动态库可以共享，节省了系统资源，动态库进行修改后，无需重新编译。</li>
+<li class="ml-8">缺点：加载速度比静态链接慢，发布程序时，需要单独提供动态库。</li>
+</ul>
+</li>
+</ul></div></div></section><section><div><h2 id="gccg" class="text-xl mt-2 pb-2 font-sans">GCC与G++的区别</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">GCC和G++都可以用来编译.c和.cpp代码，只是默认处理机制略有差异</li>
+<li class="ml-8">编译阶段，G++会调用GCC，对于C++代码，两者是等价的。但是因为GCC不能自动和C++程序使用的库链接，所以通常用g++来完成链接</li>
+<li class="ml-8">GCC会把.c结尾的程序视为C程序，而G++视为C++程序</li>
+<li class="ml-8">通常GCC编译C代码，G++编译C++代码；混合使用可以，但新手容易出错</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="make" class="text-2xl mt-2 font-sans">Make</h1>
+<blockquote>
+<p class="font-serif my-1">目标：掌握常用命令和并行执行</p>
+</blockquote></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常用命令</h2>
+<blockquote>
+<p class="font-serif my-1">根据依赖关系来执行命令</p>
+</blockquote>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 执行当前目录下的Makefile中的规则</span>
+make
+<span class="c1"># 执行当前目录下特定文件的规则</span>
+make<span class="w"> </span>-f<span class="w"> </span>user_makefile
+<span class="c1"># 执行目标规则</span>
+make<span class="w"> </span>target
+<span class="c1"># 清理文件</span>
+make<span class="w"> </span>clean
+<span class="c1"># 执行默认规则</span>
+make<span class="w"> </span>default
+<span class="c1"># 执行所有规则</span>
+make<span class="w"> </span>all
+<span class="c1"># 启用8核并行编译</span>
+make<span class="w"> </span>-j<span class="w"> </span><span class="m">8</span>
+<span class="c1"># 自动识别系统的核数，并启用并行编译</span>
+make<span class="w"> </span>-j<span class="w"> </span><span class="sb">`</span>nproc<span class="sb">`</span>
+</code></pre></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="makefile" class="text-2xl mt-2 font-sans">Makefile</h1>
+<blockquote>
+<p class="font-serif my-1">目标：编写自动化编译脚本管理C/C++文件</p>
+</blockquote></div></div></div></section><section><div><h2 id="makefile" class="text-xl mt-2 pb-2 font-sans">Makefile简介</h2>
+<blockquote>
+<p class="font-serif my-1">用来配置make命令的文件，通过模块化命令，减少命令的重复执行</p>
+</blockquote><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">格式</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>target:<span class="w"> </span>dependencies<span class="w"> </span>
+&lt;tab&gt;<span class="w"> </span>commands
+</code></pre></div>
+
+<blockquote>
+<p class="font-serif my-1">在Makefile中定义一个规则就如同在C语言中定义一个函数</p>
+</blockquote></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常见规则</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">hello</span><span class="o">:</span><span class="w"> </span><span class="n">hello</span>.<span class="n">c</span>
+<span class="w">    </span>gcc<span class="w"> </span>-o<span class="w"> </span>hello<span class="w"> </span>hello.c
+</code></pre></div><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">hello文件不存在，或者hello.c发生过更新，则运行下面的命令</p>
+</blockquote></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">增加更多编译参数</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">hello</span><span class="o">:</span><span class="w"> </span><span class="n">hello</span>.<span class="n">c</span>
+<span class="w">    </span>gcc<span class="w"> </span>-o<span class="w"> </span>hello<span class="w"> </span>hello.c<span class="w"> </span>-Wall<span class="w"> </span>-g<span class="w"> </span>-std<span class="o">=</span>gnu99<span class="w"> </span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">无依赖</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">output_dir</span><span class="o">:</span>
+<span class="w">    </span>mkdir<span class="w"> </span>output_dir
+</code></pre></div></div><div class="fragment" data-fragment-index="3"><blockquote>
+<p class="font-serif my-1">-g：调试</p>
+<p class="font-serif my-1">-Wall: 启用所有警告</p>
+<p class="font-serif my-1">-std=gnu99: 使用C99标准</p>
+</blockquote></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">宏变量</h2>
+<blockquote>
+<p class="font-serif my-1">有的变量具有特殊含义</p>
+</blockquote>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nv">CC</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>gcc
+<span class="nv">CXX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>g++
+<span class="c"># C编译参数</span>
+<span class="nv">CFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-Wall<span class="w"> </span>-g
+<span class="c"># C++编译参数</span>
+<span class="nv">CXXFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-Wall<span class="w"> </span>-g
+<span class="c"># 链接参数</span>
+<span class="nv">LDFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-L/local/lib<span class="w"> </span>-ladd
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">使用变量</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">$(</span><span class="nv">CXX</span><span class="k">)</span>
+</code></pre></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">内置变量</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">$@ 目标</li>
+<li class="ml-8">$&lt; 第一个依赖</li>
+<li class="ml-8">$^ 所有依赖</li>
+</ul><div class="fragment" data-fragment-index="1"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">hello%</span><span class="o">:</span><span class="w"> </span><span class="n">hello</span>%.<span class="n">c</span>
+<span class="w">    </span><span class="k">$(</span>CC<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CFLAGS<span class="k">)</span><span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span><span class="w"> </span>$&lt;
+</code></pre></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">隐式规则</h2>
+<blockquote>
+<p class="font-serif my-1">不用显式指定编译规则，Makefile自动调用隐式规则编译</p>
+</blockquote>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">my_program</span><span class="o">:</span><span class="w"> </span><span class="n">main</span>.<span class="n">o</span> <span class="n">utils</span>.<span class="n">o</span>
+<span class="w">    </span>gcc<span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span><span class="w"> </span>$^
+</code></pre></div><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">隐式规则: 自动将所有.c转换为了.o</p>
+</blockquote></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">模式匹配</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">%.o</span><span class="o">:</span><span class="w"> </span>%.<span class="n">c</span>
+<span class="w">    </span>gcc<span class="w"> </span>-c<span class="w"> </span>$&lt;<span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span>
+</code></pre></div>
+
+<blockquote>
+<p class="font-serif my-1">%可以匹配任意非空字符串</p>
+</blockquote></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">伪目标</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">目标：正常的target</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">伪目标：.PHONY，不生成真实文件名的目标。为了防止有一个真实的文件名叫做clean和all，这样执行make all时，对应的命令就不会执行，因为文件未做修改。</li>
+</ul></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">默认目标: default</li>
+<li class="ml-8">所有目标: all</li>
+</ul></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">示例</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">clean</span>
+<span class="nf">clean</span><span class="o">:</span><span class="w">  </span>
+<span class="w">    </span>rm<span class="w"> </span>-rf<span class="w"> </span>*.o
+</code></pre></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">内置函数</h2>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$(wildcard *.c)</td>
+<td>获取所有 .c 文件</td>
+</tr>
+<tr>
+<td>$(patsubst %.c,%.o,file.c)</td>
+<td>将文件扩展名从 .c 替换为 .o</td>
+</tr>
+<tr>
+<td>$(addprefix path/, file)</td>
+<td>在文件名前加上路径前缀</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">示例</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nv">SRCS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">$(</span>wildcard<span class="w"> </span>*.c<span class="k">)</span>
+<span class="nv">OBJS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">$(</span>patsubst<span class="w"> </span>%.c,%.o,<span class="k">$(</span>SRCS<span class="k">))</span>
+</code></pre></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">其他</h2>
+<blockquote>
+<p class="font-serif my-1">Makefile可以用来管理任何源文件，不限于C/C++。</p>
+</blockquote><div class="fragment" data-fragment-index="1"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nf">Main</span><span class="o">:</span><span class="w"> </span><span class="n">Main</span>.<span class="n">java</span>
+<span class="w">    </span>java<span class="w"> </span>--version<span class="p">;</span>
+<span class="w">    </span>javac<span class="w"> </span>Main.java<span class="p">;</span>
+<span class="w">    </span>java<span class="w"> </span>Main<span class="p">;</span>
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">多个命令同一行用分号分割</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nt">doit</span><span class="o">:</span>
+<span class="w">    </span><span class="nt">cd</span><span class="w"> </span><span class="nt">home</span><span class="o">/</span><span class="nt">hello</span><span class="o">;</span><span class="nt">pwd</span>
+</code></pre></div></div></div></section><section><div><h2 id="makefile" class="text-xl mt-2 pb-2 font-sans">makefile 模版</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nv">CXX</span><span class="o">=</span>g++<span class="w">  </span>
+<span class="nv">CXXFLAGS</span><span class="o">=</span>-c<span class="w"> </span>–Wall<span class="w"> </span>
+<span class="nv">LDFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-L/hello/lib<span class="w"> </span>-ladd
+<span class="nv">OBJECTS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>main.o<span class="w"> </span>hello.o<span class="w"> </span>factorial.o<span class="w"> </span>
+
+<span class="nf">default</span><span class="o">:</span><span class="w"> </span><span class="n">program</span>
+<span class="nf">all</span><span class="o">:</span><span class="w"> </span><span class="n">program</span> 
+
+<span class="nf">program</span><span class="o">:</span><span class="w"> </span><span class="k">$(</span><span class="nv">OBJECTS</span><span class="k">)</span> 
+<span class="w">    </span><span class="k">$(</span>CXX<span class="k">)</span><span class="w"> </span><span class="k">$(</span>OBJECTS<span class="k">)</span><span class="w"> </span>-o<span class="w"> </span>prog<span class="w"> </span>
+<span class="nf">%.o</span><span class="o">:</span><span class="w"> </span>%.<span class="n">cpp</span>  
+<span class="w">    </span><span class="k">$(</span>CXX<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CXXFLAGS<span class="k">)</span><span class="w"> </span>$&lt;<span class="w">  </span>
+
+<span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">run</span> <span class="n">clean</span>
+<span class="nf">clean</span><span class="o">:</span><span class="w">  </span>
+<span class="w">    </span>rm<span class="w"> </span>-rf<span class="w"> </span>*.o
+<span class="nf">run</span><span class="o">:</span><span class="w"> </span><span class="n">program</span>
+<span class="w">    </span>./program
+</code></pre></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="ninja" class="text-2xl mt-2 font-sans">Ninja</h1>
+<blockquote>
+<p class="font-serif my-1">目标：掌握使用Ninja编译程序和查看目标文件依赖项</p>
+</blockquote></div></div></div></section><section><div><h2 id="ninja" class="text-xl mt-2 pb-2 font-sans">Ninja简介</h2>
+<blockquote>
+<p class="font-serif my-1">一个专注于速度的小型构建系统</p>
+<p class="font-serif my-1">大多数场景下比make快，但是大多数代码未适配ninja</p>
+</blockquote><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">安装</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>ninja-build
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>generate-ninja
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">查看版本</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>ninja<span class="w"> </span>--version
+</code></pre></div>
+
+<blockquote>
+<p class="font-serif my-1">ninja默认开启多核并行编译，无需手动指定。</p>
+</blockquote></div></div></section><section><div><h2 id="ninja" class="text-xl mt-2 pb-2 font-sans">Ninja用法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">通常配合其他构建工具使用，如CMake、Meson等</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">结合CMake使用</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 使用Ninja编译，注意Ninja首字母要大写</span>
+cmake<span class="w"> </span>-S<span class="w"> </span>.<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-G<span class="w"> </span>Ninja
+<span class="c1"># 手动编译Ninja，这里是首字母小写</span>
+<span class="nb">cd</span><span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ninja
+<span class="c1"># 查看目标列表</span>
+ninja<span class="w"> </span>-t<span class="w"> </span>targets
+<span class="c1"># 清理构建</span>
+ninja<span class="w"> </span>-t<span class="w"> </span>clean
+</code></pre></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">依赖关系图</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 编译目标文件</span>
+ninja<span class="w"> </span>buffer_pool_manager_test
+<span class="c1"># 查看依赖关系图</span>
+ninja<span class="w"> </span>-t<span class="w"> </span>browse<span class="w"> </span>--port<span class="o">=</span><span class="m">8000</span><span class="w"> </span>--no-browser<span class="w"> </span>test/buffer_pool_manager_test
+<span class="c1"># 输出到文件</span>
+ninja<span class="w"> </span>-t<span class="w"> </span>graph<span class="w"> </span>test/buffer_pool_manager_test<span class="w"> </span><span class="p">|</span><span class="w"> </span>dot<span class="w"> </span>-Tpng<span class="w"> </span>-o<span class="w"> </span>graph.png
+<span class="c1"># 查看编译过程</span>
+ninja<span class="w"> </span>-t<span class="w"> </span>query<span class="w"> </span>test/buffer_pool_manager_test
+</code></pre></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">参考</h1></div></div></div></section><section><div><ul class="list-disc font-serif">
+<li class="ml-8">CMU15-213</li>
+<li class="ml-8">CS107</li>
+<li class="ml-8">CS110</li>
+</ul></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="GCC &amp; Make &amp; Makefile &amp; Ninja">1</span>
+        
+        <span class="nav-dot" data-h="1" title="大纲">2</span>
+        
+        <span class="nav-dot" data-h="2" title="GCC">3</span>
+        
+        <span class="nav-dot" data-h="3" title="Make">4</span>
+        
+        <span class="nav-dot" data-h="4" title="Makefile">5</span>
+        
+        <span class="nav-dot" data-h="5" title="Ninja">6</span>
+        
+        <span class="nav-dot" data-h="6" title="参考">7</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

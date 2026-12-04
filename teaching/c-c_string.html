@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>C/C++字符串设计与实现</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="cc" class="text-2xl mt-2 font-sans">C/C++字符串设计与实现</h1><div class="font-serif my-1">
+    <div class="py-16">
+        <p class="font-serif my-1">
+            <a href="https://ics.nju.edu.cn/~jyy/" class="text-amber-900">
+                姚军
+            </a>
+        </p>
+        
+    </div>
+    <div class="row">
+        
+        <div class="author-affiliation">
+            <a href="https://www.nju.edu.cn/main.htm," class="text-amber-900">
+                <p class="font-serif my-1">知识星球：趣用编程</p>
+                
+                <img class="inline-img h-24" src="./static/img/ba1baee1c734e1dc.jpg" style="display: inline-block;"/>
+                
+            </a>
+        </div>
+        
+        <div class="author-affiliation">
+            <a href="https://cs.nju.edu.cn/main.htm," class="text-amber-900">
+                <p class="font-serif my-1">B站：我不是匠人</p>
+                
+                <img class="inline-img h-24" src="./static/img/a8f96b59a09a2148.jpg" style="display: inline-block;"/>
+                
+            </a>
+        </div>
+        
+    </div>
+</div></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">目录</h2>
+<ol>
+<li class="ml-8">C语言风格字符串</li>
+<li class="ml-8">C++风格字符串</li>
+<li class="ml-8">德国字符串</li>
+<li class="ml-8">Redis SDS 字符串</li>
+<li class="ml-8">PostgreSQL varlena 字符串</li>
+</ol></div></section></section><section><section><div><h2 id="c" class="text-xl mt-2 pb-2 font-sans">C语言中的字符串</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><red>长度</red>: 计算字符串的长度需要遍历整个字符串。</li>
+<li class="ml-8"><red>结束标识符</red>: 用<code>\0</code>表示字符串的结束。</li>
+</ul>
+<hr/>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/e5f4b4620635163e.svg" width="500px" height="500px"/></p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">存在的问题：</p></div><div class="fragment" data-fragment-index="2"><ol>
+<li class="ml-8">如果字符串本身包含<code>\0</code>，则无法正确计算长度。</li>
+<li class="ml-8">如果字符串没有<code>\0</code>，则可能读取超过缓存大小的数据。</li>
+</ol></div></div></section></section><section><section><div><h2 id="c-stdstring" class="text-xl mt-2 pb-2 font-sans">C++语言 std::string</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">capacity 总容量</li>
+<li class="ml-8">size 已使用大小</li>
+<li class="ml-8">ptr 字符串指针</li>
+</ul>
+<hr/>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/b97c75e4d7e8a2c1.svg" width="800px" height="500px"/></p></div></section><section><div><h2 id="stdstring-" class="text-xl mt-2 pb-2 font-sans">std::string - 短字符串优化</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">短字符串可以 <red>就地</red> 存储。</li>
+<li class="ml-8">将capacity特定的位作为长度，其他位直接存储字符串本身。</li>
+<li class="ml-8">省去了每次访问字符串时分配缓冲区和指针解引用的开销。</li>
+</ul>
+<hr/>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/cb47e18c9f8942ac.png" width="500px" height="500px"/></p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">我们还能做得更好吗？</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">观察</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">
+<p class="font-serif my-1">大多数字符串都很短。</p>
+<blockquote>
+<ol>
+<li class="ml-8">ISO国家/地区代码 (USA，DEU，GBR)，3个字符</li>
+<li class="ml-8">IATA机场代码 (LHR，MUC)，3个字符</li>
+<li class="ml-8">枚举 (MALE/FEMALE/NONBINARY，YES/NO/MAYBE)，通常少于10个字符</li>
+<li class="ml-8">ISBN (0465062881)，10或13位数字</li>
+</ol>
+</blockquote>
+</li>
+<li class="ml-8">
+<p class="font-serif my-1">字符串通常不会经常更改。</p>
+<blockquote>
+<ol>
+<li class="ml-8">节省修改时加的开销。</li>
+<li class="ml-8">节省分配记录总容量<code>capacity</code>的开销。</li>
+</ol>
+</blockquote>
+</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">德国字符串</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">一种数据库中常用的字符串实现方式。</li>
+<li class="ml-8">每个字符串都由一个128位 <code>struct</code> 表示。</li>
+<li class="ml-8">删掉了32位的<code>capacity</code>字段。</li>
+<li class="ml-8">分成<blue>短字符串</blue>和<green>长字符串</green>两种类型。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">union</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">length</span><span class="p">;</span>
+<span class="w">            </span><span class="kt">char</span><span class="w"> </span><span class="n">prefix</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+<span class="w">            </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">ptr</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="n">pointer</span><span class="p">;</span>
+<span class="w">        </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">length</span><span class="p">;</span>
+<span class="w">            </span><span class="kt">char</span><span class="w"> </span><span class="n">inlined</span><span class="p">[</span><span class="mi">12</span><span class="p">];</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="n">inlined</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</code></pre></div></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">德国字符串-短字符串</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">小于等于12个字符。</li>
+<li class="ml-8">直接读取，没有指针解引用。</li>
+</ul>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/91a455f35cfb7716.svg" width="900px" height="700px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">德国字符串-长字符串</h2>
+<ol>
+<li class="ml-8">长度: 32位，字符串最大4GB。</li>
+<li class="ml-8">前缀: 32位，可以存储4个字符。</li>
+<li class="ml-8">指针: 62位，指向字符串本身。</li>
+<li class="ml-8">存储类型: 2位，persistent, transient, temporary。</li>
+</ol>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/7166b62f18c53af6.svg" width="900px" height="700px"/></p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1>
+<blockquote>
+<p class="font-serif my-1">希望本视频对您有所帮助，如果喜欢请点一个免费的赞！</p>
+</blockquote></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="C/C++字符串设计与实现">1</span>
+        
+        <span class="nav-dot" data-h="1" title="目录">2</span>
+        
+        <span class="nav-dot" data-h="2" title="C语言中的字符串">3</span>
+        
+        <span class="nav-dot" data-h="3" title="C++语言 std::string">4</span>
+        
+        <span class="nav-dot" data-h="4" title="我们还能做得更好吗？">5</span>
+        
+        <span class="nav-dot" data-h="5" title="谢谢">6</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -40,9 +40,9 @@ skip_link: Skip to main content
         <tr>
           <td>
             {% if slides != "" %}
-            <a href="{{ slides | relative_url }}">{{ item.title }}</a>
+            <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
             {% else %}
-            {{ item.title }}
+            {{ item.title | escape }}
             {% endif %}
             {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
           </td>
@@ -55,7 +55,7 @@ skip_link: Skip to main content
           <td class="col-resource">
             {% if pdf != "" %}<a href="{{ pdf }}" target="_blank" rel="noopener">PDF</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
           </td>
-          <td class="col-date">{{ item.date }}</td>
+          <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
         </tr>
         {% endfor %}
       {% else %}

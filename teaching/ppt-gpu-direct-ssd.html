@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>GPU Direct SSD</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="gpu-direct-ssd" class="text-2xl mt-2 font-sans">GPU Direct SSD</h1>
+<h2 id="_1" class="text-xl mt-2 pb-2 font-sans">高性能存储 · 零拷贝 · 异构计算 · 前沿研究</h2>
+<p class="font-serif my-1">GDS · GPUDirect · Phoenix · NVMe · CUDA</p></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">目录</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">GPU Direct SSD 概述</li>
+<li class="ml-8">传统 I/O 路径</li>
+<li class="ml-8">GDS 架构</li>
+<li class="ml-8">核心技术原理</li>
+<li class="ml-8">零拷贝机制</li>
+<li class="ml-8">DMA 与页锁定</li>
+<li class="ml-8">前沿研究：Phoenix 项目</li>
+<li class="ml-8">解决的问题</li>
+<li class="ml-8">技术方案</li>
+<li class="ml-8">性能优势与应用</li>
+<li class="ml-8">基准测试</li>
+<li class="ml-8">应用场景</li>
+<li class="ml-8">挑战与瓶颈</li>
+<li class="ml-8">技术限制</li>
+<li class="ml-8">未来方向</li>
+</ul></div></section></section><section><section><div><h2 id="gpu-direct-ssd" class="text-xl mt-2 pb-2 font-sans">GPU Direct SSD 概述</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">什么是 GPU Direct Storage？</li>
+<li class="ml-8">为什么需要 GDS？</li>
+<li class="ml-8">传统 I/O 路径的瓶颈</li>
+</ul></div></section></section><section><section><div><h2 id="gpu-direct-storage-gds" class="text-xl mt-2 pb-2 font-sans">什么是 GPU Direct Storage (GDS)？</h2>
+<h3 id="_1">定义</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>GPU Direct Storage (GDS)</strong> — NVIDIA 提出的存储访问技术</li>
+<li class="ml-8">允许 GPU 直接与 NVMe SSD 通信</li>
+<li class="ml-8">绕过 CPU 和系统内存 (Zero-Copy)</li>
+<li class="ml-8">基于 NVMe 协议和 CUDA 驱动</li>
+</ul>
+<h3 id="_2">核心目标</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>降低延迟</strong>: 减少数据搬运次数</li>
+<li class="ml-8"><strong>提高带宽</strong>: 充分利用 PCIe 带宽</li>
+<li class="ml-8"><strong>释放 CPU</strong>: CPU 不参与数据搬运</li>
+<li class="ml-8"><strong>降低功耗</strong>: 减少内存拷贝能耗</li>
+</ul></div></section></section><section><section><div><h2 id="io" class="text-xl mt-2 pb-2 font-sans">传统 I/O 路径的瓶颈</h2>
+<h3 id="_1">传统数据流</h3>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>SSD → PCIe → 系统内存 → CPU 拷贝 → GPU 内存
+     (DMA)      (memcpy)     (H2D)
+</code></pre></div>
+
+<h3 id="_2">问题</h3>
+<ol>
+<li class="ml-8"><strong>多次拷贝</strong>: 数据经过 3 次搬运</li>
+<li class="ml-8"><strong>CPU 瓶颈</strong>: CPU 忙于数据搬运，无法计算</li>
+<li class="ml-8"><strong>内存带宽</strong>: 受限于内存带宽 (通常 &lt;100 GB/s)</li>
+<li class="ml-8"><strong>延迟高</strong>: 每次拷贝增加微秒级延迟</li>
+<li class="ml-8"><strong>功耗大</strong>: 多次拷贝消耗额外能量</li>
+</ol>
+<h3 id="_3">性能损失</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>延迟</strong>: 增加 2-5 μs</li>
+<li class="ml-8"><strong>带宽</strong>: 损失 20-40%</li>
+<li class="ml-8"><strong>CPU 占用</strong>: 10-30% CPU 周期用于拷贝</li>
+</ul></div></section></section><section><section><div><h2 id="gds" class="text-xl mt-2 pb-2 font-sans">GDS 架构</h2>
+<h3 id="gds_1">GDS 数据流</h3>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>SSD → PCIe → GPU 内存
+     (DMA)
+</code></pre></div>
+
+<h3 id="_1">关键技术</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>cuFile API</strong>: NVIDIA 提供的文件 I/O 库</li>
+<li class="ml-8"><strong>NVMe Driver</strong>: 支持 GPU 地址的 DMA</li>
+<li class="ml-8"><strong>CUDA Driver</strong>: 管理 GPU 内存映射</li>
+<li class="ml-8"><strong>Page Lock</strong>: 锁定 GPU 内存页，防止换出</li>
+</ul>
+<h3 id="_2">优势</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>零拷贝</strong>: 数据直接从 SSD 到 GPU</li>
+<li class="ml-8"><strong>CPU 解放</strong>: CPU 不参与数据搬运</li>
+<li class="ml-8"><strong>带宽提升</strong>: 充分利用 PCIe 带宽</li>
+<li class="ml-8"><strong>延迟降低</strong>: 减少 2 次拷贝延迟</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">核心技术原理</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">零拷贝机制</li>
+<li class="ml-8">DMA 传输</li>
+<li class="ml-8">页锁定内存</li>
+<li class="ml-8">cuFile API</li>
+</ul></div></section></section><section><section><div><h2 id="zero-copy" class="text-xl mt-2 pb-2 font-sans">零拷贝机制 (Zero-Copy)</h2>
+<h3 id="_1">概念</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">数据从源到目的地，不经过中间缓冲</li>
+<li class="ml-8">减少内存拷贝次数</li>
+<li class="ml-8">降低延迟和 CPU 占用</li>
+</ul>
+<h3 id="gds">GDS 中的零拷贝</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>传统</strong>: SSD → 系统内存 → GPU 内存 (2 次拷贝)</li>
+<li class="ml-8"><strong>GDS</strong>: SSD → GPU 内存 (1 次 DMA)</li>
+<li class="ml-8"><strong>节省</strong>: 1 次内存拷贝，1 次 PCIe 传输</li>
+</ul>
+<h3 id="_2">实现方式</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">GPU 内存地址直接暴露给 NVMe 驱动</li>
+<li class="ml-8">NVMe 驱动执行 DMA 到 GPU 地址</li>
+<li class="ml-8">无需 CPU 介入</li>
+</ul></div></section></section><section><section><div><h2 id="dma" class="text-xl mt-2 pb-2 font-sans">DMA (直接内存访问)</h2>
+<h3 id="dma_1">DMA 原理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">设备直接读写内存，无需 CPU 参与</li>
+<li class="ml-8">DMA 控制器管理数据传输</li>
+<li class="ml-8">CPU 只在传输开始和结束时介入</li>
+</ul>
+<h3 id="gds-dma">GDS 中的 DMA</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">NVMe SSD 的 DMA 引擎</li>
+<li class="ml-8">目标地址：GPU 显存地址</li>
+<li class="ml-8">通过 PCIe 总线直接传输</li>
+</ul>
+<h3 id="_1">地址映射</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">GPU 虚拟地址 → GPU 物理地址 → PCIe 地址</li>
+<li class="ml-8">IOMMU (I/O Memory Management Unit)</li>
+<li class="ml-8">地址转换和权限检查</li>
+</ul></div></section></section><section><section><div><h2 id="page-locked-memory" class="text-xl mt-2 pb-2 font-sans">页锁定内存 (Page-Locked Memory)</h2>
+<h3 id="_1">问题</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">操作系统可能将内存页换出到磁盘</li>
+<li class="ml-8">DMA 传输过程中地址失效</li>
+<li class="ml-8">导致数据损坏或系统崩溃</li>
+</ul>
+<h3 id="_2">解决方案</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>页锁定</strong>: 防止内存页被换出</li>
+<li class="ml-8"><strong>CUDA</strong>: <code>cudaHostRegister()</code> / <code>cudaMallocHost()</code></li>
+<li class="ml-8"><strong>GDS</strong>: 自动锁定 GPU 内存页</li>
+</ul>
+<h3 id="_3">代价</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">减少可用系统内存</li>
+<li class="ml-8">可能影响其他应用</li>
+<li class="ml-8">需要仔细管理内存生命周期</li>
+</ul></div></section></section><section><section><div><h2 id="cufile-api" class="text-xl mt-2 pb-2 font-sans">cuFile API</h2>
+<h3 id="_1">核心接口</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>cuFileHandleRegister()</code>: 注册文件句柄</li>
+<li class="ml-8"><code>cuFileRead()</code>: 异步读取到 GPU 内存</li>
+<li class="ml-8"><code>cuFileWrite()</code>: 异步写入从 GPU 内存</li>
+<li class="ml-8"><code>cuFileBufRegister()</code>: 注册 GPU 缓冲区</li>
+</ul>
+<h3 id="_2">编程模型</h3>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// 注册文件</span>
+<span class="n">cuFileHandleRegister</span><span class="p">(</span><span class="o">&amp;</span><span class="n">fh</span><span class="p">,</span><span class="w"> </span><span class="n">filepath</span><span class="p">);</span>
+
+<span class="c1">// 注册 GPU 缓冲区</span>
+<span class="n">cuFileBufRegister</span><span class="p">(</span><span class="n">gpu_ptr</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+
+<span class="c1">// 异步读取</span>
+<span class="n">cuFileRead</span><span class="p">(</span><span class="n">fh</span><span class="p">,</span><span class="w"> </span><span class="n">gpu_ptr</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="c1">// 等待完成</span>
+<span class="n">cuFileReadSync</span><span class="p">(...);</span>
+</code></pre></div>
+
+<h3 id="posix-io">与 POSIX I/O 对比</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>POSIX</strong>: <code>read()</code> → 系统内存 → <code>cudaMemcpy()</code> → GPU</li>
+<li class="ml-8"><strong>cuFile</strong>: <code>cuFileRead()</code> → GPU (直接)</li>
+</ul></div></section></section><section><section><div><h2 id="phoenix" class="text-xl mt-2 pb-2 font-sans">前沿研究：Phoenix 项目</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Phoenix 是什么？</li>
+<li class="ml-8">解决的核心问题</li>
+<li class="ml-8">技术方案</li>
+<li class="ml-8">性能提升</li>
+</ul></div></section></section><section><section><div><h2 id="phoenix" class="text-xl mt-2 pb-2 font-sans">Phoenix 项目背景</h2>
+<h3 id="_1">研究机构</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Sandia National Laboratories</strong> (美国桑迪亚国家实验室)</li>
+<li class="ml-8"><strong>NVIDIA</strong> 合作</li>
+<li class="ml-8">美国能源部 (DOE) 资助</li>
+</ul>
+<h3 id="_2">研究动机</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">科学计算数据量爆炸 (TB-PB 级)</li>
+<li class="ml-8">传统 I/O 成为性能瓶颈</li>
+<li class="ml-8">GPU 计算能力远超 I/O 能力</li>
+<li class="ml-8">需要新的存储访问范式</li>
+</ul>
+<h3 id="_3">目标</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">最大化 GPU 到存储的带宽</li>
+<li class="ml-8">最小化 I/O 延迟</li>
+<li class="ml-8">简化编程模型</li>
+</ul></div></section></section><section><section><div><h2 id="phoenix" class="text-xl mt-2 pb-2 font-sans">Phoenix 解决的核心问题</h2>
+<h3 id="1-io">问题 1: I/O 栈开销</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>传统栈</strong>: 文件系统 → 块层 → 驱动 → 硬件</li>
+<li class="ml-8"><strong>开销</strong>: 每层增加延迟和 CPU 占用</li>
+<li class="ml-8"><strong>Phoenix</strong>: 旁路文件系统，直接访问 NVMe</li>
+</ul>
+<h3 id="2">问题 2: 数据格式转换</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>科学数据</strong>: HDF5, NetCDF, ADIOS</li>
+<li class="ml-8"><strong>转换开销</strong>: 解析、反序列化、格式转换</li>
+<li class="ml-8"><strong>Phoenix</strong>: 零拷贝数据访问，原地解析</li>
+</ul>
+<h3 id="3">问题 3: 元数据瓶颈</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>元数据操作</strong>: 打开、关闭、seek、stat</li>
+<li class="ml-8"><strong>集中式元数据</strong>: 单点瓶颈</li>
+<li class="ml-8"><strong>Phoenix</strong>: 分布式元数据，客户端缓存</li>
+</ul>
+<h3 id="4">问题 4: 并发访问</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>多 GPU 竞争</strong>: 多个 GPU 同时访问存储</li>
+<li class="ml-8"><strong>锁竞争</strong>: 文件系统锁限制并发</li>
+<li class="ml-8"><strong>Phoenix</strong>: 无锁设计，区域划分</li>
+</ul></div></section></section><section><section><div><h2 id="phoenix" class="text-xl mt-2 pb-2 font-sans">Phoenix 技术方案</h2>
+<h3 id="_1">架构设计</h3>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>应用层 (HDF5/ADIOS)
+  ↓
+Phoenix Client Library
+  ↓
+NVMe-oF / NVMe
+  ↓
+SSD / Storage Cluster
+</code></pre></div>
+
+<h3 id="_2">关键技术</h3>
+<ol>
+<li class="ml-8"><strong>用户态 I/O</strong>: 绕过内核，减少上下文切换</li>
+<li class="ml-8"><strong>内存映射 I/O</strong>: mmap 直接访问存储</li>
+<li class="ml-8"><strong>RDMA</strong>: 远程直接内存访问 (集群场景)</li>
+<li class="ml-8"><strong>异步 I/O</strong>: 非阻塞，重叠计算和 I/O</li>
+</ol>
+<h3 id="_3">优化策略</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据局部性</strong>: 数据分布与计算拓扑匹配</li>
+<li class="ml-8"><strong>预取</strong>: 预测性数据加载</li>
+<li class="ml-8"><strong>批处理</strong>: 合并小 I/O 请求</li>
+<li class="ml-8"><strong>压缩</strong>: 减少传输数据量</li>
+</ul></div></section></section><section><section><div><h2 id="phoenix" class="text-xl mt-2 pb-2 font-sans">Phoenix 性能提升</h2>
+<h3 id="sandia">基准测试 (Sandia 研究)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>测试平台</strong>: NVIDIA A100 + NVMe SSD</li>
+<li class="ml-8"><strong>数据集</strong>: 科学模拟数据 (气候、物理)</li>
+</ul>
+<h3 id="_1">关键指标</h3>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>传统 I/O</th>
+<th>GDS</th>
+<th>Phoenix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>带宽 (GB/s)</td>
+<td>3-5</td>
+<td>7-10</td>
+<td>12-14</td>
+</tr>
+<tr>
+<td>延迟 (μs)</td>
+<td>50-100</td>
+<td>20-40</td>
+<td>10-20</td>
+</tr>
+<tr>
+<td>CPU 占用 (%)</td>
+<td>20-30</td>
+<td>5-10</td>
+<td>2-5</td>
+</tr>
+<tr>
+<td>IOPS (4K)</td>
+<td>50K</td>
+<td>100K</td>
+<td>150K+</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_2">加速比</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>I/O 时间</strong>: 减少 60-80%</li>
+<li class="ml-8"><strong>端到端</strong>: 应用加速 2-4×</li>
+<li class="ml-8"><strong>能效</strong>: 每焦耳性能提升 3-5×</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">性能优势与应用</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">基准测试对比</li>
+<li class="ml-8">科学计算应用</li>
+<li class="ml-8">AI/深度学习</li>
+<li class="ml-8">数据库加速</li>
+</ul></div></section></section><section><section><div><h2 id="gds" class="text-xl mt-2 pb-2 font-sans">GDS 基准测试</h2>
+<h3 id="_1">测试配置</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>GPU</strong>: NVIDIA A100 / H100</li>
+<li class="ml-8"><strong>SSD</strong>: NVMe Gen4 (7 GB/s) / Gen5 (14 GB/s)</li>
+<li class="ml-8"><strong>接口</strong>: PCIe 4.0 x16 / 5.0 x16</li>
+</ul>
+<h3 id="_2">顺序读取带宽</h3>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>Gen4 SSD</th>
+<th>Gen5 SSD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POSIX + cudaMemcpy</td>
+<td>3.2 GB/s</td>
+<td>5.8 GB/s</td>
+</tr>
+<tr>
+<td>GDS (cuFile)</td>
+<td>6.5 GB/s</td>
+<td>12.1 GB/s</td>
+</tr>
+<tr>
+<td>理论峰值</td>
+<td>7.0 GB/s</td>
+<td>14.0 GB/s</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_3">延迟对比</h3>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>4K 随机读</th>
+<th>1M 顺序读</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POSIX + cudaMemcpy</td>
+<td>80 μs</td>
+<td>150 μs</td>
+</tr>
+<tr>
+<td>GDS (cuFile)</td>
+<td>35 μs</td>
+<td>70 μs</td>
+</tr>
+<tr>
+<td>提升</td>
+<td>2.3×</td>
+<td>2.1×</td>
+</tr>
+</tbody>
+</table></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">应用场景：科学计算</h2>
+<h3 id="_2">气候模拟</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: TB 级网格数据</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 检查点保存、结果输出</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 快速保存，减少模拟中断时间</li>
+</ul>
+<h3 id="_3">粒子物理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: PB 级碰撞事件</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 流式读取、实时分析</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 高吞吐，实时处理</li>
+</ul>
+<h3 id="_4">分子动力学</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: GB 级轨迹数据</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 频繁读取、迭代计算</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 低延迟，加速迭代</li>
+</ul></div></section></section><section><section><div><h2 id="ai" class="text-xl mt-2 pb-2 font-sans">应用场景：AI/深度学习</h2>
+<h3 id="_1">大模型训练</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: TB 级训练数据集</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 随机采样、批量加载</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 快速加载，减少 GPU 空闲</li>
+</ul>
+<h3 id="_2">推理服务</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: GB 级模型权重</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 模型加载、参数更新</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 快速启动，热更新</li>
+</ul>
+<h3 id="_3">数据处理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: 图像、视频、文本</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 预处理、增强、加载</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 流水线优化，重叠 I/O 和计算</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">应用场景：数据库加速</h2>
+<h3 id="gpu">GPU 数据库</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>代表</strong>: BlazingSQL, RAPIDS cuDF</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 列式存储、向量化读取</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 直接加载列数据到 GPU</li>
+</ul>
+<h3 id="_2">键值存储</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>代表</strong>: cuCollections, GPU Hash Map</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 索引加载、数据预取</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 低延迟索引访问</li>
+</ul>
+<h3 id="_3">图数据库</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>数据量</strong>: GB-TB 级图结构</li>
+<li class="ml-8"><strong>I/O 模式</strong>: 邻接表加载、随机访问</li>
+<li class="ml-8"><strong>GDS 优势</strong>: 快速图遍历</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">挑战与瓶颈</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">硬件限制</li>
+<li class="ml-8">软件生态</li>
+<li class="ml-8">编程复杂度</li>
+<li class="ml-8">未来方向</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">硬件限制</h2>
+<h3 id="pcie">PCIe 带宽瓶颈</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>PCIe 4.0 x16</strong>: 64 GB/s (双向)</li>
+<li class="ml-8"><strong>PCIe 5.0 x16</strong>: 128 GB/s (双向)</li>
+<li class="ml-8"><strong>NVMe Gen5 SSD</strong>: 14 GB/s (单盘)</li>
+<li class="ml-8"><strong>问题</strong>: 多 GPU 共享 PCIe 带宽</li>
+</ul>
+<h3 id="gpu">GPU 内存限制</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>容量</strong>: A100 80 GB, H100 80 GB</li>
+<li class="ml-8"><strong>问题</strong>: 大数据集无法全部加载</li>
+<li class="ml-8"><strong>解决</strong>: 分页、流式处理</li>
+</ul>
+<h3 id="numa">NUMA 效应</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>多 CPU 系统</strong>: GPU 连接特定 CPU</li>
+<li class="ml-8"><strong>问题</strong>: 跨 NUMA 访问延迟高</li>
+<li class="ml-8"><strong>解决</strong>: GPU-CPU 亲和性绑定</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">软件生态挑战</h2>
+<h3 id="_2">驱动兼容性</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>NVIDIA 驱动</strong>: 需要 ≥470.x</li>
+<li class="ml-8"><strong>CUDA</strong>: 需要 ≥11.4</li>
+<li class="ml-8"><strong>NVMe 驱动</strong>: 需要支持 GDS</li>
+<li class="ml-8"><strong>问题</strong>: 旧系统升级困难</li>
+</ul>
+<h3 id="_3">文件系统支持</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>支持</strong>: XFS, ext4, GPFS, Lustre</li>
+<li class="ml-8"><strong>不支持</strong>: 部分网络文件系统</li>
+<li class="ml-8"><strong>问题</strong>: 分布式存储支持有限</li>
+</ul>
+<h3 id="_4">库和框架集成</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>HDF5</strong>: 需要 HDF5 1.12+ with GDS</li>
+<li class="ml-8"><strong>ADIOS</strong>: 需要 ADIOS2 with GDS</li>
+<li class="ml-8"><strong>问题</strong>: 旧代码迁移成本</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编程复杂度</h2>
+<h3 id="_2">内存管理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>页锁定</strong>: 需要手动管理</li>
+<li class="ml-8"><strong>对齐</strong>: DMA 需要内存对齐</li>
+<li class="ml-8"><strong>生命周期</strong>: 避免悬空指针</li>
+</ul>
+<h3 id="_3">错误处理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>异步 I/O</strong>: 错误检测复杂</li>
+<li class="ml-8"><strong>部分完成</strong>: 需要处理部分传输</li>
+<li class="ml-8"><strong>超时</strong>: 需要超时机制</li>
+</ul>
+<h3 id="_4">调试困难</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>GPU 内存</strong>: 传统工具无法检查</li>
+<li class="ml-8"><strong>异步错误</strong>: 堆栈信息丢失</li>
+<li class="ml-8"><strong>性能分析</strong>: 需要专门工具 (Nsight)</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">未来方向</h2>
+<h3 id="cxl-compute-express-link">CXL (Compute Express Link)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>CXL 2.0/3.0</strong>: 内存语义访问</li>
+<li class="ml-8"><strong>优势</strong>: 更低延迟，内存池化</li>
+<li class="ml-8"><strong>影响</strong>: 可能替代部分 GDS 场景</li>
+</ul>
+<h3 id="nvme-of-nvme-over-fabrics">NVMe-oF (NVMe over Fabrics)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>远程访问</strong>: 通过网络访问远程 SSD</li>
+<li class="ml-8"><strong>协议</strong>: RDMA, TCP, FC</li>
+<li class="ml-8"><strong>应用</strong>: 分布式 GPU 集群</li>
+</ul>
+<h3 id="ssd">智能 SSD</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>计算存储</strong>: SSD 内置计算能力</li>
+<li class="ml-8"><strong>近数据计算</strong>: 在存储端预处理</li>
+<li class="ml-8"><strong>优势</strong>: 减少数据传输量</li>
+</ul>
+<h3 id="_2">统一内存</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>NVIDIA Unified Memory</strong>: 自动迁移</li>
+<li class="ml-8"><strong>CXL 内存</strong>: 共享内存池</li>
+<li class="ml-8"><strong>趋势</strong>: 存储和内存界限模糊</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">总结</h2>
+<h3 id="gds">GDS 核心价值</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>零拷贝</strong>: 减少数据搬运</li>
+<li class="ml-8"><strong>低延迟</strong>: 直接 GPU-SSD 通信</li>
+<li class="ml-8"><strong>高带宽</strong>: 充分利用 PCIe</li>
+<li class="ml-8"><strong>解放 CPU</strong>: CPU 专注计算</li>
+</ul>
+<h3 id="phoenix">Phoenix 贡献</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>用户态 I/O</strong>: 绕过内核开销</li>
+<li class="ml-8"><strong>零拷贝访问</strong>: 原地解析数据</li>
+<li class="ml-8"><strong>分布式设计</strong>: 支持大规模集群</li>
+<li class="ml-8"><strong>性能提升</strong>: I/O 加速 2-4×</li>
+</ul>
+<h3 id="_2">应用前景</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>科学计算</strong>: 大规模模拟</li>
+<li class="ml-8"><strong>AI 训练</strong>: 大模型数据加载</li>
+<li class="ml-8"><strong>数据库</strong>: GPU 加速查询</li>
+<li class="ml-8"><strong>实时处理</strong>: 流式数据分析</li>
+</ul>
+<h3 id="_3">技术演进</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>PCIe 5.0/6.0</strong>: 更高带宽</li>
+<li class="ml-8"><strong>CXL</strong>: 内存语义访问</li>
+<li class="ml-8"><strong>智能 SSD</strong>: 计算存储融合</li>
+<li class="ml-8"><strong>统一内存</strong>: 存储内存一体化</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">谢谢</h2></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="GPU Direct SSD">1</span>
+        
+        <span class="nav-dot" data-h="1" title="目录">2</span>
+        
+        <span class="nav-dot" data-h="2" title="GPU Direct SSD 概述">3</span>
+        
+        <span class="nav-dot" data-h="3" title="什么是 GPU Direct Storage (GDS)？">4</span>
+        
+        <span class="nav-dot" data-h="4" title="传统 I/O 路径的瓶颈">5</span>
+        
+        <span class="nav-dot" data-h="5" title="GDS 架构">6</span>
+        
+        <span class="nav-dot" data-h="6" title="核心技术原理">7</span>
+        
+        <span class="nav-dot" data-h="7" title="零拷贝机制 (Zero-Copy)">8</span>
+        
+        <span class="nav-dot" data-h="8" title="DMA (直接内存访问)">9</span>
+        
+        <span class="nav-dot" data-h="9" title="页锁定内存 (Page-Locked Memory)">10</span>
+        
+        <span class="nav-dot" data-h="10" title="cuFile API">11</span>
+        
+        <span class="nav-dot" data-h="11" title="前沿研究：Phoenix 项目">12</span>
+        
+        <span class="nav-dot" data-h="12" title="Phoenix 项目背景">13</span>
+        
+        <span class="nav-dot" data-h="13" title="Phoenix 解决的核心问题">14</span>
+        
+        <span class="nav-dot" data-h="14" title="Phoenix 技术方案">15</span>
+        
+        <span class="nav-dot" data-h="15" title="Phoenix 性能提升">16</span>
+        
+        <span class="nav-dot" data-h="16" title="性能优势与应用">17</span>
+        
+        <span class="nav-dot" data-h="17" title="GDS 基准测试">18</span>
+        
+        <span class="nav-dot" data-h="18" title="应用场景：科学计算">19</span>
+        
+        <span class="nav-dot" data-h="19" title="应用场景：AI/深度学习">20</span>
+        
+        <span class="nav-dot" data-h="20" title="应用场景：数据库加速">21</span>
+        
+        <span class="nav-dot" data-h="21" title="挑战与瓶颈">22</span>
+        
+        <span class="nav-dot" data-h="22" title="硬件限制">23</span>
+        
+        <span class="nav-dot" data-h="23" title="软件生态挑战">24</span>
+        
+        <span class="nav-dot" data-h="24" title="编程复杂度">25</span>
+        
+        <span class="nav-dot" data-h="25" title="未来方向">26</span>
+        
+        <span class="nav-dot" data-h="26" title="总结">27</span>
+        
+        <span class="nav-dot" data-h="27" title="谢谢">28</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

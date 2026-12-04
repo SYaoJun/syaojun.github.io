@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>英语语法（最简单，最实用）</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">英语语法（最简单，最实用）</h1>
+<blockquote>
+<p class="font-serif my-1">面向雅思托福考试</p>
+</blockquote></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">目录</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">5种基本句型结构</li>
+<li class="ml-8">虚拟语气</li>
+<li class="ml-8">三大从句</li>
+<li class="ml-8">非谓语</li>
+<li class="ml-8">介词</li>
+<li class="ml-8">There be</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="5" class="text-2xl mt-2 font-sans">5种基本句型</h1>
+<ol>
+<li class="ml-8">主谓 I know. I see. I like.</li>
+<li class="ml-8">主谓宾 I love you. </li>
+<li class="ml-8">主系表 I feel good. I am willing. 我乐意</li>
+<li class="ml-8">主谓宾宾补 you make me happy.  you make me scared</li>
+<li class="ml-8">主谓双宾 I give her a book. </li>
+</ol>
+<blockquote>
+<p class="font-serif my-1">人是间接宾语，物是直接宾语</p>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">虚拟语气</h1>
+<ul class="list-disc font-serif">
+<li class="ml-8">if引导</li>
+<li class="ml-8">由谓语变化来体现</li>
+</ul></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">虚拟语气类型</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">过去时：对现在的假设</li>
+<li class="ml-8">过去完成时：对过去的假设</li>
+<li class="ml-8">将来时：对将来的假设</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">对现在的假设</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">
+<p class="font-serif my-1">模版：</p>
+<blockquote>
+<p class="font-serif my-1">If + 主语 + 谓语（did/were）, 主语 + 谓语（would/should/might/could + 动词原形）</p>
+</blockquote>
+</li>
+<li class="ml-8">
+<p class="font-serif my-1">例子：</p>
+</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">If my English were good, I would help you with your homework. 如果我英语好，我会帮你做作业。</p>
+<p class="font-serif my-1">If I had money, I could buy a car. </p>
+</blockquote></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三大从句</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">名词性从句</li>
+<li class="ml-8">形容词性从句</li>
+<li class="ml-8">副词从句</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">名词从句</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">同位语从句</li>
+<li class="ml-8">主语从句</li>
+<li class="ml-8">宾语从句</li>
+<li class="ml-8">表语从句</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">that不作成分</p>
+</blockquote></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">形容词性从句（定语从句）</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">修饰某个名词</li>
+<li class="ml-8">主句完整，关系词作的是从句中的成分</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">The news that he heard is true.</p>
+</blockquote></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">介词</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">介词可以与名词，形容词，动词搭配，形成固定的表达和用法。</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">object to 反对</p>
+<p class="font-serif my-1">devotion to 献身于 </p>
+<p class="font-serif my-1">afraid of 担心</p>
+</blockquote></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">介词短语</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">介词和介词宾语一起构成介词短语。</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">Most of the students went to the classroom．大部分学生去了教室。</p>
+<p class="font-serif my-1">She looks like a scientist．她看上去像个科学家。</p>
+</blockquote></div></section></section><section><section><div><h2 id="there-be" class="text-xl mt-2 pb-2 font-sans">There be句型</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">某处存在某物或某人</li>
+<li class="ml-8">某时发生某事</li>
+<li class="ml-8">主谓一致，就近原则。</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">There is a cap on the desk．桌子上有一顶帽子。</p>
+<p class="font-serif my-1">There are some ducks on the lake．湖上有几只鸭子。</p>
+</blockquote></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一般疑问句</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">be动词</li>
+<li class="ml-8">助动词</li>
+<li class="ml-8">情态动词</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">do you agree?</p>
+<p class="font-serif my-1">do you have any questions?</p>
+<p class="font-serif my-1">Can I borrow your pen?</p>
+</blockquote>
+<ul class="list-disc font-serif">
+<li class="ml-8">回答： yes/no</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">特殊疑问句</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">what/which/who/why/where/whose/whom/when/how</li>
+<li class="ml-8">大部分场景用特殊疑问句居多，很少用一般疑问句。</li>
+<li class="ml-8">回答：具体内容。</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">who are you?</p>
+<p class="font-serif my-1">when will you arrive?</p>
+</blockquote></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="英语语法（最简单，最实用）">1</span>
+        
+        <span class="nav-dot" data-h="1" title="目录">2</span>
+        
+        <span class="nav-dot" data-h="2" title="5种基本句型">3</span>
+        
+        <span class="nav-dot" data-h="3" title="虚拟语气">4</span>
+        
+        <span class="nav-dot" data-h="4" title="三大从句">5</span>
+        
+        <span class="nav-dot" data-h="5" title="名词从句">6</span>
+        
+        <span class="nav-dot" data-h="6" title="形容词性从句（定语从句）">7</span>
+        
+        <span class="nav-dot" data-h="7" title="介词">8</span>
+        
+        <span class="nav-dot" data-h="8" title="There be句型">9</span>
+        
+        <span class="nav-dot" data-h="9" title="一般疑问句">10</span>
+        
+        <span class="nav-dot" data-h="10" title="特殊疑问句">11</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

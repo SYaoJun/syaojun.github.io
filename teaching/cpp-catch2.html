@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>C++ Unit Test</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><style>
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5 {
+                  text-transform: none;
+          }
+</style>
+<h1 id="c-unit-test" class="text-2xl mt-2 font-sans">C++ Unit Test</h1>
+<p class="font-serif my-1"><a href="https://space.bilibili.com/30639161">@我不是匠人</a></p>
+<!-- <div align=center> </div> -->
+
+<!-- [YouTube@我不是匠人](https://space.bilibili.com/30639161) --></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">为什么我们还需要另外一个测试框架？</h2></div></section></section><section><section><div><h3 id="catch2">Catch2跟已有的测试框架有什么不同？</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">Google Test</li>
+<li class="ml-8">Boost Test</li>
+<li class="ml-8">CppUnit</li>
+<li class="ml-8">Cute</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">关键特性⭐️</h2>
+<hr/>
+<ol>
+<li class="ml-8">只需<font color="red">一个</font>头文件就能运行</li>
+<li class="ml-8">只有<font color="Blue">一个</font>断言宏家族</li>
+<li class="ml-8">支持性能测试benchmark</li>
+<li class="ml-8">支持BDD行为驱动开发</li>
+</ol></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">快速使用💡</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">引入头文件catch.hpp</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#define CATCH_CONFIG_MAIN</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"catch.hpp"</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">add_</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="o">+</span><span class="n">b</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">TEST_CASE</span><span class="p">(</span><span class="s">"add 3 and 4 is 7(success)"</span><span class="p">,</span><span class="w"> </span><span class="s">"anything"</span><span class="p">){</span>
+<span class="w">    </span><span class="n">REQUIRE</span><span class="p">(</span><span class="n">add_</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="o">==</span><span class="mi">7</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编译与运行🚀</h2>
+<hr/>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>g++ first.cpp catch.hpp -std=c++14
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8"><p align="left" class="font-serif my-1">运行</p></li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>$<span class="w"> </span>./a.out
+<span class="o">[</span><span class="m">1</span>/1<span class="o">]</span><span class="w"> </span><span class="o">(</span><span class="m">100</span>%<span class="o">)</span>:<span class="w"> </span>add<span class="w"> </span><span class="m">3</span><span class="w"> </span>and<span class="w"> </span><span class="m">4</span><span class="w"> </span>is<span class="w"> </span><span class="m">7</span><span class="o">(</span>success<span class="o">)</span><span class="w">                                         </span>
+<span class="o">===============================================================================</span>
+All<span class="w"> </span>tests<span class="w"> </span>passed<span class="w"> </span><span class="o">(</span><span class="m">1</span><span class="w"> </span>assertion<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="k">case</span><span class="o">)</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="require" class="text-xl mt-2 pb-2 font-sans">REQUIRE宏家族🤩</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">REQUIRE</li>
+<li class="ml-8">REQUIRE_FALSE</li>
+<li class="ml-8">REQUIRE_THAT</li>
+<li class="ml-8">REQUIRE_NO_FAIL</li>
+<li class="ml-8">REQUIRE_THROWS</li>
+</ul></div></section></section><section><section><div><h2 id="require-vs-check" class="text-xl mt-2 pb-2 font-sans">REQUIRE vs CHECK🎃</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">相同点：<ul class="list-disc font-serif">
+<li class="ml-8">都能判断表达式</li>
+</ul>
+</li>
+<li class="ml-8">不同点：<ul class="list-disc font-serif">
+<li class="ml-8">REQUIRE：断言失败，中止测试。</li>
+<li class="ml-8">CHECK：断言失败，继续执行。</li>
+</ul>
+</li>
+</ul></div></section></section><section><section><div><h2 id="benchmark" class="text-xl mt-2 pb-2 font-sans">Benchmark🌈</h2>
+<hr/>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;catch2/benchmark/catch_benchmark.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;catch2/catch_test_macros.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;catch2/generators/catch_generators.hpp&gt;</span>
+<span class="n">TEST_CASE</span><span class="p">(</span><span class="s">"Fibonacci"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">BENCHMARK</span><span class="p">(</span><span class="s">"Fibonacci 35"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Fibonacci</span><span class="p">(</span><span class="mi">35</span><span class="p">);</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="bdd" class="text-xl mt-2 pb-2 font-sans">BDD行为驱动开发🎉</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">Behavior-Driven Development</li>
+<li class="ml-8">GIVEN-WHEN-THEN style</li>
+<li class="ml-8">高质量。使用自然语言编写，考虑业务价值和用户功能，稳定，可测试和可扩展的代码</li>
+</ul></div></section></section><section><section><div><h2 id="catch2-v3x" class="text-xl mt-2 pb-2 font-sans">Catch2 v3.x🦄</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">将单个头文件拆分成多个头文件</li>
+<li class="ml-8">编译为一个<font color="purple">静态库</font></li>
+<li class="ml-8">C++14是最低要求</li>
+</ul></div></section></section><section><section><div><h2 id="v3x" class="text-xl mt-2 pb-2 font-sans">v3.x 快速使用🔥</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">Install Catch2</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>cd Catch2 &amp;&amp; mkdir build &amp;&amp; cd build
+cmake -DCMAKE_INSTALL_PREFIX=/your/install/path ..
+make -j 8
+make install
+</code></pre></div></div></section></section><section><section><div><h2 id="v3xcmake" class="text-xl mt-2 pb-2 font-sans">v3.x结合CMake🔥</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">引入头文件</li>
+<li class="ml-8">引入静态库</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nb">include_directories</span><span class="p">(</span><span class="s">/Users/yaojun/MyInstall/catch_install/include</span><span class="p">)</span>
+<span class="nb">FIND_LIBRARY</span><span class="p">(</span><span class="s">CATCH2_LIBS</span><span class="w"> </span><span class="s">Catch2</span><span class="w"> </span><span class="s">/Users/yaojun/MyInstall/catch_install/lib</span><span class="w"> </span><span class="s">NO_DEFAULT_PATH</span><span class="p">)</span>
+<span class="nb">FIND_LIBRARY</span><span class="p">(</span><span class="s">CATCH2MAIN_LIBS</span><span class="w"> </span><span class="s">Catch2Main</span><span class="w"> </span><span class="s">/Users/yaojun/MyInstall/catch_install/lib</span><span class="w"> </span><span class="s">NO_DEFAULT_PATH</span><span class="p">)</span>
+<span class="nb">add_executable</span><span class="p">(</span><span class="s">catch_v3</span><span class="w"> </span><span class="s">hello.cpp</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">catch_v3</span><span class="w"> </span><span class="o">${</span><span class="nv">CATCH2_LIBS</span><span class="o">}</span><span class="w"> </span><span class="o">${</span><span class="nv">CATCH2MAIN_LIBS</span><span class="o">}</span><span class="p">)</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="v3x-unit-test" class="text-xl mt-2 pb-2 font-sans">v3.x Unit Test🔥</h2>
+<hr/>
+<ul class="list-disc font-serif">
+<li class="ml-8">头文件改了</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;catch2/catch_test_macros.hpp&gt;</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">Factorial</span><span class="p">(</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="k">return</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w">      </span><span class="o">:</span><span class="w"> </span><span class="n">Factorial</span><span class="p">(</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">number</span><span class="p">;</span><span class="w">  </span><span class="c1">// pass</span>
+<span class="p">}</span>
+<span class="n">TEST_CASE</span><span class="p">(</span><span class="w"> </span><span class="s">"Factorial of 0 is 1 (fail)"</span><span class="p">,</span><span class="w"> </span><span class="s">"[single-file]"</span><span class="w"> </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">REQUIRE</span><span class="p">(</span><span class="w"> </span><span class="n">Factorial</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">致谢🏆</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">感谢大家的支持！</li>
+<li class="ml-8">求一键三连！</li>
+</ul>
+<!-- - 知识星球
+<center class="half">
+
+</center> --></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="C++ Unit Test">1</span>
+        
+        <span class="nav-dot" data-h="1" title="为什么我们还需要另外一个测试框架？">2</span>
+        
+        <span class="nav-dot" data-h="2" title="第 3 节">3</span>
+        
+        <span class="nav-dot" data-h="3" title="关键特性⭐️">4</span>
+        
+        <span class="nav-dot" data-h="4" title="快速使用💡">5</span>
+        
+        <span class="nav-dot" data-h="5" title="编译与运行🚀">6</span>
+        
+        <span class="nav-dot" data-h="6" title="REQUIRE宏家族🤩">7</span>
+        
+        <span class="nav-dot" data-h="7" title="REQUIRE vs CHECK🎃">8</span>
+        
+        <span class="nav-dot" data-h="8" title="Benchmark🌈">9</span>
+        
+        <span class="nav-dot" data-h="9" title="BDD行为驱动开发🎉">10</span>
+        
+        <span class="nav-dot" data-h="10" title="Catch2 v3.x🦄">11</span>
+        
+        <span class="nav-dot" data-h="11" title="v3.x 快速使用🔥">12</span>
+        
+        <span class="nav-dot" data-h="12" title="v3.x结合CMake🔥">13</span>
+        
+        <span class="nav-dot" data-h="13" title="v3.x Unit Test🔥">14</span>
+        
+        <span class="nav-dot" data-h="14" title="致谢🏆">15</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -186,6 +186,36 @@ def extract_section_titles(content: str) -> list[str]:
     return titles
 
 
+def extract_deck_title(md_path: Path, meta: dict) -> str:
+    """Front matter title first, then the first heading of the deck."""
+    if meta.get("title"):
+        return str(meta["title"]).strip()
+
+    content = md_path.read_text(encoding="utf-8")
+    body = content.split(OP_FRONT_MATTER, 1)[1] if OP_FRONT_MATTER in content else content
+    body = re.sub(r"<style[\s\S]*?</style>|<script[\s\S]*?</script>", "", body)
+    body = re.sub(r"(?ms)^```.*?^```\s*$", "", body)
+
+    candidates = []
+    for pattern in (r"(?m)^#\s+(.+)$", r"<h1[^>]*>(.*?)</h1>", r"(?m)^##\s+(.+)$"):
+        match = re.search(pattern, body)
+        if match:
+            candidates.append((match.start(), match.group(1)))
+    if candidates:
+        _, raw_title = min(candidates, key=lambda item: item[0])
+        # 只清理真正的 HTML 标签，保留标题里的“<接雨水>”这类文本。
+        title = re.sub(r"</?[A-Za-z][A-Za-z0-9]*(\s[^>]*)?>", "", raw_title).strip()
+        if title:
+            return title
+    return md_path.stem
+
+
+def deck_slug(md_path: Path) -> str:
+    """slides/db/mvcc.md -> db-mvcc; slides/foo.md -> foo."""
+    return "-".join(md_path.relative_to(SLIDES_DIR).with_suffix("").parts)
+
+
+
 # ---------------------------------------------------------------------------
 # Images (copied into teaching/static/img and referenced relatively)
 # ---------------------------------------------------------------------------
@@ -301,7 +331,7 @@ def build_deck(md_path: Path, images_dir: Path, template_source: str, author_sou
     body_markdown = rewrite_images(body_markdown, md_path, images_dir)
     state = {"author_html": author_html}
 
-    title = meta.get("title") or md_path.stem
+    title = extract_deck_title(md_path, meta)
     bilibili = str(meta.get("bilibili") or "").strip()
     body_html = build_body(body_markdown, state)
 
@@ -312,7 +342,7 @@ def build_deck(md_path: Path, images_dir: Path, template_source: str, author_sou
         bilibili=bilibili,
     )
 
-    output = TEACHING_DIR / (md_path.stem + ".html")
+    output = TEACHING_DIR / (deck_slug(md_path) + ".html")
     output.write_text(page, encoding="utf-8")
     print("  -> {}".format(output.relative_to(ROOT)))
 
@@ -328,6 +358,14 @@ def clean_unused_images(images_dir: Path) -> None:
         if image.is_file() and image.name not in referenced:
             image.unlink()
             print("  - removed unused image {}".format(image.name))
+
+
+def clean_stale_decks(expected: set[str]) -> None:
+    """删除本次全量编译后不再存在的旧 deck 页面。"""
+    for page in TEACHING_DIR.glob("*.html"):
+        if page.name not in expected:
+            page.unlink()
+            print("  - removed stale deck {}".format(page.name))
 
 
 def resolve_markdown_file(raw: str) -> Path:
@@ -349,7 +387,7 @@ def main() -> int:
     if args.files:
         md_files = [resolve_markdown_file(item) for item in args.files]
     else:
-        md_files = sorted(SLIDES_DIR.glob("*.md"))
+        md_files = sorted(SLIDES_DIR.rglob("*.md"))
 
     if not md_files:
         print("No Markdown files found in {}".format(SLIDES_DIR))
@@ -366,6 +404,8 @@ def main() -> int:
         print("Building {}".format(md_path))
         build_deck(md_path, images_dir, template_source, author_source)
 
+    if not args.files:
+        clean_stale_decks({deck_slug(md_path) + ".html" for md_path in md_files})
     clean_unused_images(images_dir)
     return 0
 

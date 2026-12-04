@@ -26,7 +26,7 @@ bundle exec jekyll serve --livereload
 │   ├── lectures.yml     # 各学期讲座列表
 │   └── slides.yml       # Teaching 领域表格（标题 / Slides / Video / PDF / 时间）
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
-├── slides/              # Teaching 的 Markdown 源文件（不参与 Jekyll 构建）
+├── slides/              # Teaching 的 Markdown 源文件（按主题分目录，不参与 Jekyll 构建）
 ├── teaching/            # 编译生成的 slides 页面与共享静态资源
 ├── tools/               # slides 编译脚本（Reveal.js / KaTeX 静态资源）
 ├── assets/              # 站点样式与脚本
@@ -73,11 +73,19 @@ bundle exec jekyll serve --livereload
 
 **补全已有学期的讲座/视频**：直接编辑 `_data/lectures.yml` 中对应 `slug` 下的 `items` 即可，页面会自动更新。
 
+**导入 feynman 课件**：
+
+```bash
+uv run --with-requirements tools/requirements.txt python tools/import_feynman.py
+```
+
+脚本从本地 feynman 仓库（默认 `/Users/yaojun/feynman`，可用 `--feynman-root` 覆盖）拷贝 `SELECTION` 中列出的 Markdown 及其引用图片到 `slides/<topic>/`，为每份课件写入 `title` front matter，并重新生成 `_data/slides.yml`。新增或调整课件时修改脚本顶部的 `SELECTION` / `TITLE_OVERRIDES` 后重跑即可。
+
 **新增 / 更新 Teaching Slides**：
 
-Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown），源文件放在 `slides/`，编译后输出到 `teaching/`。
+Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown），源文件按主题放在 `slides/`，编译后输出到 `teaching/`。
 
-1. 编写 `slides/<deck>.md`。分隔符与 feynman 一致：
+1. 编写 `slides/<topic>/<deck>.md`（如 `slides/db/mvcc.md`），也可以直接放在 `slides/<deck>.md`。分隔符与 feynman 一致：
    - `---`：新的横向幻灯片（章节）
    - `----`：当前章节内的纵向幻灯片
    - `--`：fragment，逐步显示
@@ -100,21 +108,20 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
    ```bash
    uv run --with-requirements tools/requirements.txt python tools/build_slides.py
    # 只编译单个文件
-   uv run --with-requirements tools/requirements.txt python tools/build_slides.py slides/cmu-15445-lec01.md
+   uv run --with-requirements tools/requirements.txt python tools/build_slides.py slides/db/mvcc.md
    ```
-   输出为 `teaching/<deck>.html`，Reveal / KaTeX 等共享资源位于 `teaching/static/`。
-3. 在 `_data/slides.yml` 对应领域（Database Systems / Storage Systems / Autonomous Driving / Embodied Intelligence）的 `items` 中登记一行：
+   输出为 `teaching/<topic>-<deck>.html`（顶层文件输出为 `teaching/<deck>.html`），Reveal / KaTeX 等共享资源位于 `teaching/static/`。全量编译会自动清理不再对应任何 Markdown 的旧页面与未引用图片。
+3. 在 `_data/slides.yml` 对应领域的 `items` 中登记一行（导入脚本会自动完成）：
    ```yaml
    - domain: Database Systems
      items:
        - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
-         desc: One-line summary under the title (optional).
          slides: /teaching/cmu-15445-lec01.html
          video: https://www.bilibili.com/video/BV...
          pdf: https://example.com/slides.pdf
          date: "2022 Fall"
    ```
-   `slides` / `video` / `pdf` 留空时表格中显示为横线；新增领域时在文件末尾追加一个带 `domain`、`items` 的条目即可。
+   `video` / `pdf` / `date` 留空时表格中显示为横线；新增领域时在文件末尾追加一个带 `domain`、`items` 的条目即可。
 
 > `slides/` 与 `tools/` 已在 `_config.yml` 中排除，不会进入站点；`teaching/` 下的 HTML 与 static 是构建产物，需要一并提交，GitHub Pages 才能直接访问。
 

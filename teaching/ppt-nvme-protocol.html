@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>NVMe 协议深度解析</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="nvme" class="text-2xl mt-2 font-sans">NVMe 协议深度解析</h1>
+<h2 id="nvme-architecture-command-sets-performance" class="text-xl mt-2 pb-2 font-sans">NVMe Architecture · Command Sets · Performance</h2>
+<p class="font-serif my-1">高性能存储接口协议</p></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">目录</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">NVMe 概述</li>
+<li class="ml-8">NVMe 架构设计</li>
+<li class="ml-8">队列模型</li>
+<li class="ml-8">寄存器与内存</li>
+<li class="ml-8">命令集</li>
+<li class="ml-8">Admin Commands</li>
+<li class="ml-8">I/O Commands</li>
+<li class="ml-8">性能优化</li>
+<li class="ml-8">多队列与中断</li>
+<li class="ml-8">流限制与命名空间</li>
+<li class="ml-8">NVMe-oF</li>
+<li class="ml-8">NVMe 2.0 演进</li>
+<li class="ml-8">与 SATA 对比</li>
+</ul></div></section></section><section><section><div><h2 id="nvme" class="text-xl mt-2 pb-2 font-sans">NVMe 概述</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">什么是 NVMe？</li>
+<li class="ml-8">设计目标</li>
+<li class="ml-8">发展历程</li>
+</ul></div></section></section><section><section><div><h2 id="nvme" class="text-xl mt-2 pb-2 font-sans">什么是 NVMe？</h2>
+<h3 id="_1">定义</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Non-Volatile Memory Express</strong></li>
+<li class="ml-8">基于 PCIe 的非易失性存储协议</li>
+<li class="ml-8">针对 Flash 特性优化</li>
+</ul>
+<h3 id="_2">核心特点</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>低延迟</strong>: 直接 PCIe 访问，无协议转换</li>
+<li class="ml-8"><strong>高并行</strong>: 64K 队列，每队列 64K 命令</li>
+<li class="ml-8"><strong>高性能</strong>: 百万级 IOPS</li>
+<li class="ml-8"><strong>低功耗</strong>: 优化的电源管理</li>
+</ul>
+<h3 id="_3">形态</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">M.2 (消费级)</li>
+<li class="ml-8">U.2/U.3 (企业级)</li>
+<li class="ml-8">EDSFF (数据中心)</li>
+<li class="ml-8">AIC (Add-in Card)</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">设计目标</h2>
+<h3 id="sata">解决 SATA 瓶颈</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">SATA 单队列，深度 32</li>
+<li class="ml-8">协议开销大 (AHCI 为 HDD 设计)</li>
+<li class="ml-8">带宽受限 (600 MB/s)</li>
+</ul>
+<h3 id="pcie">充分利用 PCIe</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">低延迟 PCIe 总线</li>
+<li class="ml-8">高带宽 (每 lane ~1 GB/s)</li>
+<li class="ml-8">多 lane 聚合 (x4, x8, x16)</li>
+</ul>
+<h3 id="flash">面向 Flash 优化</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">支持并行命名空间</li>
+<li class="ml-8">多队列并发</li>
+<li class="ml-8">优化的命令集</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">发展历程</h2>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>年份</th>
+<th>关键特性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.0</td>
+<td>2011</td>
+<td>基础规范</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>2012</td>
+<td>命名空间, 固件更新</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>2014</td>
+<td>增强安全性, 闪存合并</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>2017</td>
+<td>持久内存区, 增强错误报告</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>2019</td>
+<td>验证特性, NVMe-MI</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>2021</td>
+<td>模块化命令集, 增强管理</td>
+</tr>
+</tbody>
+</table>
+<h3 id="nvme-20">NVMe 2.0 重大变化</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">拆分为多个规范文档</li>
+<li class="ml-8">命令集独立演进</li>
+<li class="ml-8">更好的扩展性</li>
+</ul></div></section></section><section><section><div><h2 id="nvme" class="text-xl mt-2 pb-2 font-sans">NVMe 架构设计</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">队列模型</li>
+<li class="ml-8">寄存器与内存结构</li>
+<li class="ml-8">中断处理</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">队列模型</h2>
+<h3 id="admin-queue">Admin Queue (管理队列)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Admin Submission Queue (ASQ)</strong>: 提交管理命令</li>
+<li class="ml-8"><strong>Admin Completion Queue (ACQ)</strong>: 接收管理完成</li>
+<li class="ml-8">固定队列对 0</li>
+<li class="ml-8">用于初始化、配置、管理</li>
+</ul>
+<h3 id="io-queue-io">I/O Queue (I/O 队列)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Submission Queue (SQ)</strong>: 提交 I/O 命令</li>
+<li class="ml-8"><strong>Completion Queue (CQ)</strong>: 接收 I/O 完成</li>
+<li class="ml-8">最多 64K 队列对</li>
+<li class="ml-8">每个队列最多 64K 命令</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">队列工作流程</h2>
+<h3 id="_2">提交流程</h3>
+<ol>
+<li class="ml-8">主机写入 SQ 条目</li>
+<li class="ml-8">写入 SQ Tail Doorbell</li>
+<li class="ml-8">控制器从 SQ 取命令</li>
+</ol>
+<h3 id="_3">完成流程</h3>
+<ol>
+<li class="ml-8">控制器执行命令</li>
+<li class="ml-8">写入 CQ 条目</li>
+<li class="ml-8">触发中断 (或轮询)</li>
+<li class="ml-8">主机读取 CQ</li>
+<li class="ml-8">写入 CQ Head Doorbell</li>
+</ol>
+<h3 id="_4">并发执行</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">多个 SQ 可并发处理</li>
+<li class="ml-8">每个 SQ 可绑定不同 CPU</li>
+<li class="ml-8">队列深度可配置</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">寄存器与内存</h2>
+<h3 id="bar-base-address-register">BAR (Base Address Register)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>CAP</strong>: 能力寄存器</li>
+<li class="ml-8"><strong>VS</strong>: 版本寄存器</li>
+<li class="ml-8"><strong>CC</strong>: 控制器配置</li>
+<li class="ml-8"><strong>CSTS</strong>: 控制器状态</li>
+<li class="ml-8"><strong>AQA</strong>: Admin Queue 属性</li>
+<li class="ml-8"><strong>ASQ/ACQ</strong>: Admin Queue 基地址</li>
+</ul>
+<h3 id="doorbell">Doorbell 寄存器</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个队列一对 Doorbell</li>
+<li class="ml-8"><strong>SQ Tail Doorbell</strong>: 通知新命令</li>
+<li class="ml-8"><strong>CQ Head Doorbell</strong>: 通知完成已处理</li>
+</ul>
+<h3 id="_2">内存结构</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">Queue 必须在连续物理内存</li>
+<li class="ml-8">对齐要求 (通常 4KB)</li>
+<li class="ml-8">通过 PRP 或 SGL 描述数据缓冲区</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">中断处理</h2>
+<h3 id="_2">中断模式</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>MSI-X</strong>: 推荐，支持多向量</li>
+<li class="ml-8"><strong>MSI</strong>: 单向量</li>
+<li class="ml-8"><strong>INTx</strong>: 遗留，不推荐</li>
+</ul>
+<h3 id="_3">中断聚合</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">合并多个完成中断</li>
+<li class="ml-8">减少 CPU 开销</li>
+<li class="ml-8">可配置延迟时间</li>
+</ul>
+<h3 id="_4">轮询模式</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">无中断，主动轮询 CQ</li>
+<li class="ml-8">超低延迟场景</li>
+<li class="ml-8">高 CPU 占用</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">命令集</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Admin Commands</li>
+<li class="ml-8">I/O Commands</li>
+<li class="ml-8">命令格式</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">命令格式</h2>
+<h3 id="submission-queue-entry-64-bytes">Submission Queue Entry (64 bytes)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Opcode</strong>: 命令类型</li>
+<li class="ml-8"><strong>NSID</strong>: 命名空间 ID</li>
+<li class="ml-8"><strong>CDW2-15</strong>: 命令特定字段</li>
+<li class="ml-8"><strong>PRP1/PRP2</strong>: 数据指针</li>
+<li class="ml-8"><strong>SQE</strong>: 提交条目</li>
+</ul>
+<h3 id="completion-queue-entry-16-bytes">Completion Queue Entry (16 bytes)</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>DW0</strong>: 命令特定结果</li>
+<li class="ml-8"><strong>DW1</strong>: 保留</li>
+<li class="ml-8"><strong>SQ Head Pointer</strong>: SQ 头指针</li>
+<li class="ml-8"><strong>SQ ID</strong>: 提交队列 ID</li>
+<li class="ml-8"><strong>Command ID</strong>: 命令标识</li>
+<li class="ml-8"><strong>Status</strong>: 完成状态</li>
+</ul></div></section></section><section><section><div><h2 id="admin-commands" class="text-xl mt-2 pb-2 font-sans">Admin Commands</h2>
+<h3 id="_1">队列管理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Create I/O SQ</strong>: 创建 I/O 提交队列</li>
+<li class="ml-8"><strong>Create I/O CQ</strong>: 创建 I/O 完成队列</li>
+<li class="ml-8"><strong>Delete I/O SQ/CQ</strong>: 删除队列</li>
+</ul>
+<h3 id="_2">命名空间管理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Identify</strong>: 查询控制器/命名空间信息</li>
+<li class="ml-8"><strong>Get/Set Features</strong>: 获取/设置特性</li>
+<li class="ml-8"><strong>Namespace Attach</strong>: 附加/分离命名空间</li>
+</ul>
+<h3 id="_3">固件管理</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Firmware Commit</strong>: 提交固件镜像</li>
+<li class="ml-8"><strong>Firmware Image Download</strong>: 下载固件</li>
+</ul>
+<h3 id="_4">其他</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Abort</strong>: 中止命令</li>
+<li class="ml-8"><strong>Get Log Page</strong>: 获取日志页</li>
+</ul></div></section></section><section><section><div><h2 id="io-commands-nvm-command-set" class="text-xl mt-2 pb-2 font-sans">I/O Commands (NVM Command Set)</h2>
+<h3 id="_1">数据命令</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Read</strong>: 读取数据</li>
+<li class="ml-8"><strong>Write</strong>: 写入数据</li>
+<li class="ml-8"><strong>Write Uncorrectable</strong>: 标记不可纠正</li>
+<li class="ml-8"><strong>Compare</strong>: 比较数据</li>
+<li class="ml-8"><strong>Write Zeroes</strong>: 写入零</li>
+</ul>
+<h3 id="_2">元数据命令</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Read/Write with Metadata</strong>: 带元数据读写</li>
+<li class="ml-8"><strong>Storage Tag</strong>: 存储标签</li>
+</ul>
+<h3 id="_3">管理命令</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Dataset Management</strong>: 提示 (TRIM, 温度等)</li>
+<li class="ml-8"><strong>Flush</strong>: 刷新缓存</li>
+<li class="ml-8"><strong>Reservation</strong>: 预留 (共享存储)</li>
+</ul>
+<h3 id="_4">向量命令</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Copy</strong>: 控制器内复制</li>
+<li class="ml-8">减少主机数据移动</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">性能优化</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">多队列与 CPU 亲和性</li>
+<li class="ml-8">流限制 (Streams)</li>
+<li class="ml-8">命名空间 (Namespaces)</li>
+</ul></div></section></section><section><section><div><h2 id="cpu" class="text-xl mt-2 pb-2 font-sans">多队列与 CPU 亲和性</h2>
+<h3 id="_1">问题</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">单队列导致锁竞争</li>
+<li class="ml-8">中断在单个 CPU 处理</li>
+<li class="ml-8">缓存局部性差</li>
+</ul>
+<h3 id="_2">解决方案</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个 CPU 一个队列对</li>
+<li class="ml-8">中断绑定到对应 CPU</li>
+<li class="ml-8">减少跨 CPU 通信</li>
+</ul>
+<h3 id="_3">实现</h3>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>CPU 0 → SQ 0, CQ 0, IRQ 0
+CPU 1 → SQ 1, CQ 1, IRQ 1
+CPU 2 → SQ 2, CQ 2, IRQ 2
+...
+</code></pre></div>
+
+<h3 id="_4">性能提升</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">IOPS 线性扩展</li>
+<li class="ml-8">延迟降低 20-50%</li>
+<li class="ml-8">CPU 利用率均衡</li>
+</ul></div></section></section><section><section><div><h2 id="streams" class="text-xl mt-2 pb-2 font-sans">流限制 (Streams)</h2>
+<h3 id="_1">问题</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">随机写入导致 GC 频繁</li>
+<li class="ml-8">不同生命周期数据混合</li>
+<li class="ml-8">写放大严重</li>
+</ul>
+<h3 id="_2">解决方案</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">主机标记数据流 ID</li>
+<li class="ml-8">控制器按流分组数据</li>
+<li class="ml-8">相似寿命数据放在一起</li>
+</ul>
+<h3 id="_3">命令</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Write with Stream ID</strong>: 指定流</li>
+<li class="ml-8"><strong>Stream Allocation</strong>: 分配/释放流</li>
+</ul>
+<h3 id="_4">效果</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">写放大降低 30-50%</li>
+<li class="ml-8">GC 频率减少</li>
+<li class="ml-8">寿命延长</li>
+</ul></div></section></section><section><section><div><h2 id="namespaces" class="text-xl mt-2 pb-2 font-sans">命名空间 (Namespaces)</h2>
+<h3 id="_1">概念</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">逻辑存储单元</li>
+<li class="ml-8">类似磁盘分区，但更灵活</li>
+<li class="ml-8">每个 NS 独立配置</li>
+</ul>
+<h3 id="_2">特性</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>容量</strong>: 可动态分配</li>
+<li class="ml-8"><strong>性能</strong>: 可隔离 QoS</li>
+<li class="ml-8"><strong>安全</strong>: 可独立加密</li>
+<li class="ml-8"><strong>访问控制</strong>: 可限制主机访问</li>
+</ul>
+<h3 id="_3">应用</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">多租户隔离</li>
+<li class="ml-8">不同工作负载分离</li>
+<li class="ml-8">虚拟化存储池</li>
+</ul></div></section></section><section><section><div><h2 id="nvme-of-nvme-over-fabrics" class="text-xl mt-2 pb-2 font-sans">NVMe-oF (NVMe over Fabrics)</h2>
+<h3 id="_1">概念</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">将 NVMe 扩展到网络</li>
+<li class="ml-8">远程访问 NVMe 存储</li>
+<li class="ml-8">类似 iSCSI，但为 NVMe 优化</li>
+</ul>
+<h3 id="_2">传输协议</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>RDMA</strong>: 低延迟，高吞吐</li>
+<li class="ml-8"><strong>TCP</strong>: 通用，易部署</li>
+<li class="ml-8"><strong>FC</strong>: 光纤通道</li>
+</ul>
+<h3 id="_3">架构</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Host</strong>: 发起 I/O</li>
+<li class="ml-8"><strong>Target</strong>: 提供存储</li>
+<li class="ml-8"><strong>Discovery Service</strong>: 发现子系统</li>
+</ul>
+<h3 id="_4">性能</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">RDMA: &lt;10 μs 延迟</li>
+<li class="ml-8">接近本地 NVMe 性能</li>
+<li class="ml-8">支持多路径</li>
+</ul></div></section></section><section><section><div><h2 id="nvme-20" class="text-xl mt-2 pb-2 font-sans">NVMe 2.0 演进</h2>
+<h3 id="_1">模块化架构</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Base Specification</strong>: 核心协议</li>
+<li class="ml-8"><strong>Command Sets</strong>: 独立命令集</li>
+<li class="ml-8">NVM Command Set</li>
+<li class="ml-8">Key-Value Command Set</li>
+<li class="ml-8">Zoned Namespaces (ZNS)</li>
+<li class="ml-8">未来可扩展</li>
+</ul>
+<h3 id="_2">新特性</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Enhanced Command</strong>: 更丰富的命令</li>
+<li class="ml-8"><strong>Improved Management</strong>: 更好的管理接口</li>
+<li class="ml-8"><strong>Security</strong>: 增强的安全特性</li>
+</ul>
+<h3 id="_3">优势</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">命令集独立演进</li>
+<li class="ml-8">更快的创新周期</li>
+<li class="ml-8">更好的向后兼容</li>
+</ul></div></section></section><section><section><div><h2 id="zoned-namespaces-zns" class="text-xl mt-2 pb-2 font-sans">Zoned Namespaces (ZNS)</h2>
+<h3 id="_1">概念</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">暴露底层 Flash 结构</li>
+<li class="ml-8">主机管理数据放置</li>
+<li class="ml-8">类似 SMR HDD</li>
+</ul>
+<h3 id="_2">区域类型</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Conventional</strong>: 随机写</li>
+<li class="ml-8"><strong>Sequential Write Required</strong>: 顺序写</li>
+<li class="ml-8"><strong>Sequential Write Preferred</strong>: 偏好顺序写</li>
+</ul>
+<h3 id="_3">优势</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">消除控制器 GC</li>
+<li class="ml-8">写放大接近 1</li>
+<li class="ml-8">更可预测的性能</li>
+</ul>
+<h3 id="_4">挑战</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">主机需要修改</li>
+<li class="ml-8">需要感知区域的应用</li>
+</ul></div></section></section><section><section><div><h2 id="nvme-vs-sata" class="text-xl mt-2 pb-2 font-sans">NVMe vs SATA 对比</h2>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>NVMe</th>
+<th>SATA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接口</td>
+<td>PCIe</td>
+<td>SATA</td>
+</tr>
+<tr>
+<td>队列数</td>
+<td>64K</td>
+<td>1</td>
+</tr>
+<tr>
+<td>队列深度</td>
+<td>64K</td>
+<td>32</td>
+</tr>
+<tr>
+<td>带宽</td>
+<td>16 GB/s (PCIe 5.0)</td>
+<td>600 MB/s</td>
+</tr>
+<tr>
+<td>延迟</td>
+<td>&lt;10 μs</td>
+<td>~100 μs</td>
+</tr>
+<tr>
+<td>IOPS</td>
+<td>1M+</td>
+<td>~100K</td>
+</tr>
+<tr>
+<td>功耗管理</td>
+<td>高级</td>
+<td>基础</td>
+</tr>
+<tr>
+<td>形态</td>
+<td>M.2/U.2/EDSFF</td>
+<td>2.5"</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_1">结论</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">NVMe 全面超越 SATA</li>
+<li class="ml-8">SATA 仅适合低成本场景</li>
+<li class="ml-8">新系统默认 NVMe</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">总结</h2>
+<h3 id="_2">核心要点</h3>
+<ol>
+<li class="ml-8"><strong>架构</strong>: 多队列 + Doorbell + 中断，充分利用 PCIe</li>
+<li class="ml-8"><strong>命令集</strong>: Admin + I/O，面向 Flash 优化</li>
+<li class="ml-8"><strong>性能</strong>: 多队列亲和 + 流限制 + 命名空间</li>
+<li class="ml-8"><strong>扩展</strong>: NVMe-oF 网络扩展，ZNS 暴露底层</li>
+<li class="ml-8"><strong>演进</strong>: NVMe 2.0 模块化，命令集独立发展</li>
+</ol>
+<h3 id="_3">关键技术</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">队列模型与中断处理</li>
+<li class="ml-8">PRP/SGL 数据描述</li>
+<li class="ml-8">多命名空间与 QoS</li>
+<li class="ml-8">流限制降低 WA</li>
+</ul>
+<h3 id="_4">未来方向</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">PCIe 6.0 (32 GB/s)</li>
+<li class="ml-8">CXL 内存扩展</li>
+<li class="ml-8">计算存储</li>
+<li class="ml-8">AI/ML 优化</li>
+</ul></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">谢谢</h2>
+<h3 id="_2">参考资料</h3>
+<ul class="list-disc font-serif">
+<li class="ml-8">NVMe Base Specification 2.0</li>
+<li class="ml-8">NVM Command Set Specification</li>
+<li class="ml-8">NVMe over Fabrics Specification</li>
+<li class="ml-8">Zoned Namespaces (ZNS) TP4053</li>
+<li class="ml-8">SNIA NVMe Technical Working Group</li>
+<li class="ml-8">《NVMe Explained: A Deep Dive into the NVMe Protocol》</li>
+</ul></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="NVMe 协议深度解析">1</span>
+        
+        <span class="nav-dot" data-h="1" title="目录">2</span>
+        
+        <span class="nav-dot" data-h="2" title="NVMe 概述">3</span>
+        
+        <span class="nav-dot" data-h="3" title="什么是 NVMe？">4</span>
+        
+        <span class="nav-dot" data-h="4" title="设计目标">5</span>
+        
+        <span class="nav-dot" data-h="5" title="发展历程">6</span>
+        
+        <span class="nav-dot" data-h="6" title="NVMe 架构设计">7</span>
+        
+        <span class="nav-dot" data-h="7" title="队列模型">8</span>
+        
+        <span class="nav-dot" data-h="8" title="队列工作流程">9</span>
+        
+        <span class="nav-dot" data-h="9" title="寄存器与内存">10</span>
+        
+        <span class="nav-dot" data-h="10" title="中断处理">11</span>
+        
+        <span class="nav-dot" data-h="11" title="命令集">12</span>
+        
+        <span class="nav-dot" data-h="12" title="命令格式">13</span>
+        
+        <span class="nav-dot" data-h="13" title="Admin Commands">14</span>
+        
+        <span class="nav-dot" data-h="14" title="I/O Commands (NVM Command Set)">15</span>
+        
+        <span class="nav-dot" data-h="15" title="性能优化">16</span>
+        
+        <span class="nav-dot" data-h="16" title="多队列与 CPU 亲和性">17</span>
+        
+        <span class="nav-dot" data-h="17" title="流限制 (Streams)">18</span>
+        
+        <span class="nav-dot" data-h="18" title="命名空间 (Namespaces)">19</span>
+        
+        <span class="nav-dot" data-h="19" title="NVMe-oF (NVMe over Fabrics)">20</span>
+        
+        <span class="nav-dot" data-h="20" title="NVMe 2.0 演进">21</span>
+        
+        <span class="nav-dot" data-h="21" title="Zoned Namespaces (ZNS)">22</span>
+        
+        <span class="nav-dot" data-h="22" title="NVMe vs SATA 对比">23</span>
+        
+        <span class="nav-dot" data-h="23" title="总结">24</span>
+        
+        <span class="nav-dot" data-h="24" title="谢谢">25</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

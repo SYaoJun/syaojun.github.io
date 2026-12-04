@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>gdb &amp; valgrind &amp; clang &amp; sanitizer</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><style>
+table {
+    width: 50%;
+    text-align: left; /* 表格整体左对齐 */
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left; /* 表格单元格内容左对齐 */
+    padding: 8px; /* 添加内边距 */
+    border: 1px solid #ddd; /* 可选：添加边框 */
+}
+</style>
+
+<h1 id="gdb-valgrind-clang-sanitizer" class="text-2xl mt-2 font-sans">gdb &amp; valgrind &amp; clang &amp; sanitizer</h1>
+<p class="font-serif my-1">调试</p>
+<blockquote>
+<p class="font-serif my-1">姚军 Jason@我不是匠人</p>
+</blockquote></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">今日安排</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">回顾：<ul class="list-disc font-serif">
+<li class="ml-8">GCC</li>
+<li class="ml-8">Makefile</li>
+</ul>
+</li>
+<li class="ml-8">新知：<ul class="list-disc font-serif">
+<li class="ml-8">gdb</li>
+<li class="ml-8">valgrind</li>
+<li class="ml-8">clang</li>
+<li class="ml-8">sanitizer</li>
+</ul>
+</li>
+<li class="ml-8">实战<ul class="list-disc font-serif">
+<li class="ml-8">sorter</li>
+<li class="ml-8">testSet</li>
+</ul>
+</li>
+<li class="ml-8">问答</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">回顾</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">参考答案</h2><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">GCC</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>gcc<span class="w"> </span>a3.o<span class="w"> </span>pipeline.o<span class="w"> </span>-L/local/courses/csse2310/lib<span class="w"> </span><span class="se">\ </span>
+-lcsse2310a3<span class="w"> </span>-o<span class="w"> </span>uqfindexec
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">Makefile</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nv">CC</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>gcc<span class="w"> </span>
+<span class="nv">CFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-Wall<span class="w"> </span>-std<span class="o">=</span>gnu99<span class="w"> </span>-I/local/courses/csse2310/include<span class="w"> </span>
+<span class="nv">LDFLAGS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-L/local/courses/csse2310/lib<span class="w"> </span>-lcsse2310a3<span class="w"> </span>
+<span class="nf">all</span><span class="o">:</span><span class="w"> </span><span class="n">file_exec</span> 
+<span class="nf">debug</span><span class="o">:</span><span class="w"> </span><span class="n">CFLAGS</span> += -<span class="n">g</span> 
+<span class="nf">debug</span><span class="o">:</span><span class="w"> </span><span class="n">file_exec</span> 
+<span class="nf">file_exec</span><span class="o">:</span><span class="w"> </span><span class="n">file_exec</span>.<span class="n">o</span> 
+</code></pre></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="gdb" class="text-2xl mt-2 font-sans">gdb</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常用命令</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code># 进入窗口
+layout src
+# 退出窗口
+ctrl + x + a 
+tui disable
+# 带参数的调试
+gdb --args ./main arg1 arg2
+# 另一个方式
+gdb ./main
+set args arg1 arg2
+# 挂到进程上
+gdb attach pid
+</code></pre></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="valgrind" class="text-2xl mt-2 font-sans">valgrind</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用法</h2>
+<blockquote>
+<p class="font-serif my-1">配合调试信息一起使用</p>
+</blockquote>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>valgrind<span class="w"> </span>./test<span class="w"> </span>
+<span class="c1"># 更详细的内存泄露信息</span>
+valgrind<span class="w"> </span>--leak-check<span class="o">=</span>full<span class="w"> </span>./test
+<span class="c1"># 查看未初始化的值</span>
+valgrind<span class="w"> </span>--track-origins<span class="o">=</span>yes<span class="w"> </span>./test
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">无内存泄露时</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>All heap blocks were freed -- no leaks are possible
+</code></pre></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="clang" class="text-2xl mt-2 font-sans">Clang</h1></div></div></div></section><section><div><h2 id="clang" class="text-xl mt-2 pb-2 font-sans">Clang 简介</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Clang是用于替代GCC的另一个编译器</li>
+</ul><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">特点<ul class="list-disc font-serif">
+<li class="ml-8">更快的编译速度</li>
+<li class="ml-8">更清晰的错误信息</li>
+</ul>
+</li>
+</ul></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">LLVM</li>
+</ul>
+<div align="center"> <img src="./static/img/72b442cfc8de34f6.png" width="800" height="600"/></div></div></div></section><section><div><h2 id="clang" class="text-xl mt-2 pb-2 font-sans">Clang 安装</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">macOS</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>brew<span class="w"> </span>install<span class="w"> </span>llvm
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">Ubuntu</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>clang
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">查看版本</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>clang<span class="w"> </span>--version
+</code></pre></div></div></div></section><section><div class="center middle"><div style="width:100%"><div><h1 id="sanitizer" class="text-2xl mt-2 font-sans">Sanitizer</h1></div></div></div></section><section><div><h2 id="sanitizer" class="text-xl mt-2 pb-2 font-sans">Sanitizer 简介</h2>
+<blockquote>
+<p class="font-serif my-1">Sanitizer是Clang提供的一组工具，用于检测运行时错误。</p>
+</blockquote>
+<ul class="list-disc font-serif">
+<li class="ml-8">ASAN：检测无效的内存访问</li>
+<li class="ml-8">TSAN：检测多线程数据竞争</li>
+<li class="ml-8">MSAN：检测使用未初始化内存</li>
+<li class="ml-8">UBSAN：检测各种未定义行为</li>
+<li class="ml-8">LSAN：检测内存泄露</li>
+</ul><div class="fragment" data-fragment-index="1"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>性能下降</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ASAN</td>
+<td>2x</td>
+</tr>
+<tr>
+<td>MSAN</td>
+<td>3x</td>
+</tr>
+<tr>
+<td>TSAN</td>
+<td>5x-15x</td>
+</tr>
+</tbody>
+</table></div></div></section><section><div><h2 id="sanitizer" class="text-xl mt-2 pb-2 font-sans">Sanitizer 用法</h2>
+<blockquote>
+<p class="font-serif my-1">MSAN和ASAN和LSAN不兼容，为了确保内存安全需要多次运行Sanitizer</p>
+</blockquote><div class="fragment" data-fragment-index="1"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>asan:<span class="w"> </span><span class="nv">CFLAGS</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span>-fsanitize<span class="o">=</span>address,leak,undefined
+asan:<span class="w"> </span>all
+
+msan:<span class="w"> </span><span class="nv">CFLAGS</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span>-fsanitize<span class="o">=</span>memory,undefined<span class="w"> </span>-fsanitize-memory-track-origins
+msan:<span class="w"> </span>all
+
+nosan:<span class="w"> </span>all
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>-fsanitize=thread
+</code></pre></div></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">注意:<code>-fsanitize=address</code> 通常也会包含内存泄漏检测，但 <code>-fsanitize=leak</code> 可以单独使用来只检测泄漏。</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">实战</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="gdb &amp; valgrind &amp; clang &amp; sanitizer">1</span>
+        
+        <span class="nav-dot" data-h="1" title="今日安排">2</span>
+        
+        <span class="nav-dot" data-h="2" title="回顾">3</span>
+        
+        <span class="nav-dot" data-h="3" title="gdb">4</span>
+        
+        <span class="nav-dot" data-h="4" title="valgrind">5</span>
+        
+        <span class="nav-dot" data-h="5" title="Clang">6</span>
+        
+        <span class="nav-dot" data-h="6" title="实战">7</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

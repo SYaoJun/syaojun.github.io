@@ -28,27 +28,34 @@
             left: 0;
             right: 0;
             display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 6px;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
             padding: 6px 12px;
             background: rgba(255, 255, 255, 0.9);
             border-top: 1px solid #ddd;
             z-index: 100;
             font-family: 'Lato', 'SimHei', sans-serif;
-            font-size: 13px;
+            font-size: 12px;
+            scrollbar-width: none;
             /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
             pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
         }
 
         #section-nav .nav-dot {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 24px;
-            height: 24px;
-            padding: 0 6px;
-            border-radius: 12px;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
             cursor: pointer;
             color: #666;
             background: #eee;
@@ -179,10 +186,18 @@
 
         function updateNav() {
             var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
             var dots = document.querySelectorAll('#section-nav .nav-dot');
             dots.forEach(function(dot) {
                 dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
             });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
         }
 
         document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {

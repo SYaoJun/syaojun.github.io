@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>Basic Paxos算法</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="basic-paxos" class="text-2xl mt-2 font-sans">Basic Paxos算法</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">多节点如何对单个值达成共识？</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">前提条件</h2>
+<p class="font-serif my-1">允许：</p>
+<ol>
+<li class="ml-8">
+<p class="font-serif my-1">允许消息丢失</p>
+</li>
+<li class="ml-8">
+<p class="font-serif my-1">允许消息乱序</p>
+</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">不允许：</p>
+<ol>
+<li class="ml-8">恶意消息 </li>
+</ol></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">达成一致有多难？</h2>
+<p class="font-serif my-1"><img class="float-right" src="./static/img/f75687a721e448ec.jpg" width="400px" height="400px"/></p>
+<ul class="list-disc font-serif">
+<li class="ml-8">曾小贤：去吃火锅</li>
+<li class="ml-8">关谷神奇：去看电影</li>
+<li class="ml-8">吕小布：去酒吧</li>
+<li class="ml-8">张伟：去打游戏</li>
+<li class="ml-8">美嘉：去逛街</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">达成一致的简单办法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">投票：遵从少数服从多数的原则。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">
+但是存在更新后数据不一致的问题：</p></div><div class="fragment" data-fragment-index="2"><p class="font-serif my-1">A，B，C三个节点。同时进行以下操作：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">A，B: 更新了x = 101</li>
+<li class="ml-8">B，C: 更新了x = 102</li>
+</ul>
+<p class="font-serif my-1">如果客户端读取的是A，B，那么一个是101，一个是102，将无法确定x的值。</p></div></div></section><section><div><h2 id="basic-paxos" class="text-xl mt-2 pb-2 font-sans">basic paxos的基本思想</h2>
+<ol>
+<li class="ml-8">多数派读写。（=&gt; 避免单点故障）</li>
+<li class="ml-8">写前先读多数派。（=&gt; 为了避免多个节点同时更新导致更新丢失）</li>
+<li class="ml-8">记录最后一次读取的ID，只允许这个ID做写入。（=&gt;为了避免同时看见无人操作）</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">角色</h2>
+<ol>
+<li class="ml-8">
+<p class="font-serif my-1">提议者（Proposer）</p>
+<blockquote>
+<p class="font-serif my-1">创建提案。（编号n，值v）</p>
+</blockquote>
+</li>
+<li class="ml-8">
+<p class="font-serif my-1">接受者（Acceptor）</p>
+<blockquote>
+<p class="font-serif my-1">接受或者拒绝提议者提议的值。</p>
+</blockquote>
+</li>
+<li class="ml-8">
+<p class="font-serif my-1">学习者（Learner） </p>
+<blockquote>
+<p class="font-serif my-1">保存被接受提案的结果。</p>
+</blockquote>
+</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="basic-paxos" class="text-2xl mt-2 font-sans">basic paxos算法流程</h1></div></div></div></section><section><div><h2 id="1prepare" class="text-xl mt-2 pb-2 font-sans">阶段1：Prepare</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Proposer发送prepare(n)请求给所有Acceptor。</li>
+<li class="ml-8">Proposer询问所有Acceptor是否有人已经收到过提案<red>编号大于</red>的prepare(n)请求。如果没有，则承诺不再accept比当前提案编号小的提案，且返回已经accept过的<red>最大提案号</red>的提议值。否则，拒绝该提案。</li>
+<li class="ml-8">注意：这里的accept是指阶段2的accept请求。</li>
+</ul>
+<hr/>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/2402a86c048e4ad2.PNG" width="900px" height="700px"/></p></div></section><section><div><h2 id="2accept" class="text-xl mt-2 pb-2 font-sans">阶段2：Accept</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">如果提议者收到来自大多数接受者对其准备请求（编号为 n）的响应，那么它会向这些接受者中的每一个发送一个编号为 n 且值为 v 的接受请求，其中 v 是响应中<red>提案编号最高</red>的提议的值，如果响应中未报告任何提议，则 v 可以是任何值。 </li>
+<li class="ml-8">如果一个接受者收到一个编号为 n 的提议的接受请求，除非它已经对编号大于 n 的准备请求做出了响应，否则它将接受该提议。 </li>
+</ul>
+<hr/>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/65039b8a1941870a.PNG" width="900px" height="700px"/></p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">提案者的流程</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">prepare(n)请求大多数acceptor的响应</li>
+<li class="ml-8">accept(n, v)请求大多数acceptor的响应</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>    <span class="o">---</span> <span class="n">Paxos</span> <span class="n">Proposer</span> <span class="o">---</span>  
+     <span class="mi">1</span>  <span class="n">proposer</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+     <span class="mi">2</span>    <span class="k">while</span> <span class="ow">not</span> <span class="n">decided</span><span class="p">:</span>
+     <span class="mi">2</span>      <span class="n">choose</span> <span class="n">n</span><span class="p">,</span> <span class="n">unique</span> <span class="ow">and</span> <span class="n">higher</span> <span class="n">than</span> <span class="nb">any</span> <span class="n">n</span> <span class="n">seen</span> <span class="n">so</span> <span class="n">far</span>
+     <span class="mi">3</span>      <span class="n">send</span> <span class="n">prepare</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="n">to</span> <span class="nb">all</span> <span class="n">servers</span> <span class="n">including</span> <span class="bp">self</span>
+     <span class="mi">4</span>      <span class="k">if</span> <span class="n">prepare_ok</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">na</span><span class="p">,</span> <span class="n">va</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">majority</span><span class="p">:</span>
+     <span class="mi">5</span>        <span class="n">v</span><span class="s1">' = va with highest na; choose own v otherwise   </span>
+     <span class="mi">6</span>        <span class="n">send</span> <span class="n">accept</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">v</span><span class="s1">') to all</span>
+     <span class="mi">7</span>        <span class="k">if</span> <span class="n">accept_ok</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">majority</span><span class="p">:</span>
+     <span class="mi">8</span>          <span class="n">send</span> <span class="n">decided</span><span class="p">(</span><span class="n">v</span><span class="s1">') to all</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">接受者的流程</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>    <span class="o">---</span> <span class="n">Paxos</span> <span class="n">Acceptor</span> <span class="o">---</span>
+     <span class="mi">9</span>  <span class="n">acceptor</span> <span class="n">state</span> <span class="n">on</span> <span class="n">each</span> <span class="n">node</span> <span class="p">(</span><span class="n">persistent</span><span class="p">):</span>
+    <span class="mi">10</span>   <span class="n">np</span>     <span class="o">---</span> <span class="n">highest</span> <span class="n">prepare</span> <span class="n">seen</span>
+    <span class="mi">11</span>   <span class="n">na</span><span class="p">,</span> <span class="n">va</span> <span class="o">---</span> <span class="n">highest</span> <span class="n">accept</span> <span class="n">seen</span>
+    <span class="mi">12</span>  <span class="n">acceptor</span><span class="s1">'s prepare(n) handler:</span>
+    <span class="mi">13</span>   <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;</span> <span class="n">np</span>
+    <span class="mi">14</span>     <span class="n">np</span> <span class="o">=</span> <span class="n">n</span>
+    <span class="mi">15</span>     <span class="n">reply</span> <span class="n">prepare_ok</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">na</span><span class="p">,</span> <span class="n">va</span><span class="p">)</span>
+    <span class="mi">16</span>   <span class="k">else</span>
+    <span class="mi">17</span>     <span class="n">reply</span> <span class="n">prepare_reject</span>
+    <span class="mi">18</span>  <span class="n">acceptor</span><span class="s1">'s accept(n, v) handler:</span>
+    <span class="mi">19</span>   <span class="k">if</span> <span class="n">n</span> <span class="o">&gt;=</span> <span class="n">np</span>
+    <span class="mi">20</span>     <span class="n">np</span> <span class="o">=</span> <span class="n">n</span>
+    <span class="mi">21</span>     <span class="n">na</span> <span class="o">=</span> <span class="n">n</span>
+    <span class="mi">22</span>     <span class="n">va</span> <span class="o">=</span> <span class="n">v</span>
+    <span class="mi">23</span>     <span class="n">reply</span> <span class="n">accept_ok</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="mi">24</span>   <span class="k">else</span>
+    <span class="mi">25</span>     <span class="n">reply</span> <span class="n">accept_reject</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">总结</h2>
+<ol>
+<li class="ml-8">两轮RPC</li>
+<li class="ml-8">确定一个值</li>
+<li class="ml-8">一个值确定后不能被修改</li>
+<li class="ml-8">提案编号唯一且单调递增</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1>
+<blockquote>
+<p class="font-serif my-1">希望本视频对您有所帮助，如果喜欢请点赞，谢谢！</p>
+</blockquote></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="Basic Paxos算法">1</span>
+        
+        <span class="nav-dot" data-h="1" title="多节点如何对单个值达成共识？">2</span>
+        
+        <span class="nav-dot" data-h="2" title="basic paxos算法流程">3</span>
+        
+        <span class="nav-dot" data-h="3" title="谢谢">4</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>
