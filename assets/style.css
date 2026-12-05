@@ -569,22 +569,25 @@ tbody tr.current-week:hover td {
   overflow-x: auto;
 }
 .teaching-table {
-  min-width: 800px;
+  width: 100%;
+  table-layout: fixed;
 }
-.teaching-table th.col-tag,
-.teaching-table td.col-tag {
-  width: 180px;
-  white-space: nowrap;
+.teaching-table td:first-child {
+  overflow-wrap: anywhere;
 }
 .teaching-table th.col-resource,
 .teaching-table td.col-resource {
-  width: 84px;
+  width: 10%;
+  padding-left: 6px;
+  padding-right: 6px;
   text-align: center;
   white-space: nowrap;
 }
 .teaching-table th.col-date,
 .teaching-table td.col-date {
-  width: 110px;
+  width: 14%;
+  padding-left: 8px;
+  padding-right: 8px;
   white-space: nowrap;
   color: #666;
 }
@@ -598,17 +601,6 @@ tbody tr.current-week:hover td {
   color: #999;
 }
 
-/* 时间线：Tag 列（所属领域） */
-.timeline-table .row-tag {
-  display: inline-block;
-  padding: 1px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--tag-text);
-  background: var(--tag-bg);
-  border-radius: 10px;
-  white-space: nowrap;
-}
 .timeline-table td.col-date {
   color: #333;
   font-family: var(--mono-stack);
@@ -893,8 +885,22 @@ li {
     gap: 2px;
   }
   .header-nav-link {
-    padding: 6px 8px;
+    padding: 6px 6px;
     font-size: 13px;
+  }
+}
+
+@media (max-width: 400px) {
+  .site-header .header-inner {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .header-nav {
+    gap: 0;
+  }
+  .header-nav-link {
+    padding: 6px 5px;
+    font-size: 12px;
   }
 }
 

@@ -10,244 +10,285 @@
   slides: /teaching/db-cmu-15445-lec01.html
   video: ''
   blog: ''
+  code: ''
   date: '2022-08-30'
 - title: 可扩展哈希表（索引）
   domain: Database Systems
   slides: /teaching/db-extandible_hash_table.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: HyperLogLog 估计集合中的基数
   domain: Database Systems
   slides: /teaching/db-hyperloglog.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: Leanstore原理解析
   domain: Database Systems
   slides: /teaching/db-leanstore.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: LevelDB安装教程
   domain: Database Systems
   slides: /teaching/db-leveldb.html
   video: https://www.bilibili.com/video/BV16h4y1D7Bt
   blog: /2023/08/11/db-leveldb.html
+  code: ''
   date: '2023-08-11'
 - title: 多版本并发控制MVCC
   domain: Database Systems
   slides: /teaching/db-mvcc.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: GDB调试PostgreSQL源码
   domain: Database Systems
   slides: /teaching/db-pg_debug_for_buffer_pool.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 可编程网络RDMA
   domain: Database Systems
   slides: /teaching/db-rdma.html
   video: https://www.bilibili.com/video/BV1cTBgYYE5L
   blog: /2024/12/13/db-rdma.html
+  code: ''
   date: '2024-12-13'
 - title: Zvec 向量数据库
   domain: Database Systems
   slides: /teaching/db-zvec.html
   video: https://www.bilibili.com/video/BV1cxffB2EKd
   blog: /2026/02/04/db-zvec.html
+  code: ''
   date: '2026-02-04'
 - title: Redis SDS 短字符串
   domain: Database Systems
   slides: /teaching/c-redis_sds.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: HNSW vs IVFFlat：向量索引选型与实测
   domain: Performance Engineering
   slides: /teaching/perf-hnsw_vs_ivfflat.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: ARC 淘汰策略：适用场景、调优与验证
   domain: Performance Engineering
   slides: /teaching/perf-arc_cache.html
   video: https://www.bilibili.com/video/BV1ujkvzqEjF
   blog: /2026/12/02/perf-arc_cache.html
+  code: ''
   date: '2026-12-02'
 - title: io_uring 与 NVMe：什么场景才能吃满硬件
   domain: Performance Engineering
   slides: /teaching/perf-io_uring_nvme.html
   video: https://www.bilibili.com/video/BV1kyr6Y8Eap
   blog: /2025/01/09/perf-io_uring_nvme.html
+  code: ''
   date: '2025-01-09'
 - title: PivCo-Huffman：位平面化的 Huffman 解码
   domain: Performance Engineering
   slides: /teaching/perf-pivco_huffman.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: VTune 火焰图：看穿被模板遮蔽的热点
   domain: Performance Engineering
   slides: /teaching/perf-vtune_flame_graph.html
   video: https://www.bilibili.com/video/BV1hg4y1o7Sb
   blog: /2023/10/29/perf-vtune_flame_graph.html
+  code: ''
   date: '2023-10-29'
 - title: 为什么 GPU 99% 的时间在等内存
   domain: LLM Inference
   slides: /teaching/kvcache-decode_roofline.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: KV Cache 淘汰：为什么 LRU 一定失效
   domain: LLM Inference
   slides: /teaching/kvcache-kv_eviction.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: Attention Sink：缓存理论解释不了的现象
   domain: LLM Inference
   slides: /teaching/kvcache-attention_sink.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: KV Cache 量化：误差为什么会累积
   domain: LLM Inference
   slides: /teaching/kvcache-kv_quantization.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: MLA：把 KV 压进 latent 空间
   domain: LLM Inference
   slides: /teaching/kvcache-mla_latent.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 怎么科学地证明你的淘汰策略更好
   domain: LLM Inference
   slides: /teaching/kvcache-eviction_eval.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: Basic Paxos算法
   domain: Distributed Systems
   slides: /teaching/ds-basic_paxos.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 哈夫曼算法与编码
   domain: Data Structures & Algorithms
   slides: /teaching/ds-huffman.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 伸展树（Splay Tree）
   domain: Data Structures & Algorithms
   slides: /teaching/ds-splay_tree.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: C语言拾遗-函数指针
   domain: C Programming
   slides: /teaching/c-c_function_pointer.html
   video: ''
   blog: ''
+  code: ''
   date: '2024-07-09'
 - title: C++后台面经【原始真解篇】
   domain: C Programming
   slides: /teaching/c-c_pointer_and_struct.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: C/C++字符串设计与实现
   domain: C Programming
   slides: /teaching/c-c_string.html
   video: https://www.bilibili.com/video/BV14S42197iY
   blog: /2024/07/19/c-c_string.html
+  code: ''
   date: '2024-07-19'
 - title: C语言读写能有什么魔法
   domain: C Programming
   slides: /teaching/c-c_sync_disk.html
   video: https://www.bilibili.com/video/BV1th4y1D7eG
   blog: /2023/08/21/c-c_sync_disk.html
+  code: ''
   date: '2023-08-21'
 - title: fork() 的常见误解
   domain: C Programming
   slides: /teaching/c-fork.html
   video: https://www.bilibili.com/video/BV1nvqTYXEtF
   blog: /2024/12/09/c-fork.html
+  code: ''
   date: '2024-12-09'
 - title: system()、popen() 与进程创建
   domain: C Programming
   slides: /teaching/c-popen_system.html
   video: https://www.bilibili.com/video/BV1u6CVYKEyq
   blog: /2024/12/23/c-popen_system.html
+  code: ''
   date: '2024-12-23'
 - title: OpenUCX通讯库(RDMA)
   domain: C Programming
   slides: /teaching/c-ucx.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: C++使用建议
   domain: C++
   slides: /teaching/cpp-basic.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: C++ Unit Test
   domain: C++
   slides: /teaching/cpp-catch2.html
   video: https://www.bilibili.com/video/BV1MV4y1i77c
   blog: /2023/08/02/cpp-catch2.html
+  code: ''
   date: '2023-08-02'
 - title: CMake与动态库
   domain: C++
   slides: /teaching/cpp-cmake_basic.html
   video: https://www.bilibili.com/video/BV1cD4y1v7by
   blog: /2022/11/27/cpp-cmake_basic.html
+  code: ''
   date: '2022-11-27'
 - title: CMake新手快速入门
   domain: C++
   slides: /teaching/cpp-cmake_start.html
   video: https://www.bilibili.com/video/BV1wx4y147wX
   blog: /2024/07/18/cpp-cmake_start.html
+  code: ''
   date: '2024-07-18'
 - title: C++11 条件变量
   domain: C++
   slides: /teaching/cpp-condition_variable.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 高质量C/C++代码工具
   domain: C++
   slides: /teaching/cpp-coverage.html
   video: https://www.bilibili.com/video/BV1wh4y1B7MM
   blog: /2023/10/17/cpp-coverage.html
+  code: ''
   date: '2023-10-17'
 - title: 《C++程序设计原理与实践》第2版
   domain: C++
   slides: /teaching/cpp-cpp_program.html
   video: https://www.bilibili.com/video/BV1JKt6euE6G
   blog: /2024/09/21/cpp-cpp_program.html
+  code: ''
   date: '2024-09-21'
 - title: C++ 枚举与命名空间
   domain: C++
   slides: /teaching/cpp-enum.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: GMock C++模拟框架
   domain: C++
   slides: /teaching/cpp-gmock.html
   video: ''
   blog: ''
+  code: ''
   date: ''
 - title: 探索C/C++性能优化
   domain: C++
   slides: /teaching/cpp-perf.html
   video: https://www.bilibili.com/video/BV1yYKWzzEYk
   blog: /2025/06/22/cpp-perf.html
+  code: ''
   date: '2025-06-22'

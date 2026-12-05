@@ -43,10 +43,10 @@ skip_link: Skip to main content
     <thead>
       <tr>
         <th scope="col">Title</th>
-        <th scope="col" class="col-tag">Tag</th>
         <th scope="col" class="col-resource">Slides</th>
         <th scope="col" class="col-resource">Video</th>
         <th scope="col" class="col-resource">Blog</th>
+        <th scope="col" class="col-resource">Code</th>
         <th scope="col" class="col-date">Date</th>
       </tr>
     </thead>
@@ -55,13 +55,11 @@ skip_link: Skip to main content
       {% assign slides = item.slides | default: "" | strip %}
       {% assign video = item.video | default: "" | strip %}
       {% assign blog = item.blog | default: "" | strip %}
+      {% assign code = item.code | default: "" | strip %}
       <tr>
         <td>
           {{ item.title | escape }}
           {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
-        </td>
-        <td class="col-tag">
-          {% if item.domain %}<span class="row-tag">{{ item.domain | escape }}</span>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-resource">
           {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
@@ -71,6 +69,9 @@ skip_link: Skip to main content
         </td>
         <td class="col-resource">
           {% if blog != "" %}<a href="{{ blog | relative_url }}">Blog</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-resource">
+          {% if code != "" %}<a href="{{ code | relative_url }}"{% if code contains '://' %} target="_blank" rel="noopener"{% endif %}>Code</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
       </tr>

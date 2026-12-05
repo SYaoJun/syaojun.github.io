@@ -219,6 +219,7 @@ def import_deck(domain: str, rel_name: str, feynman_root: Path) -> dict:
         "slides": "/teaching/{}.html".format(deck_slug(md_rel)),
         "video": "",
         "blog": "",
+        "code": "",
         "date": date,
     }
 
@@ -246,7 +247,7 @@ def load_existing_items() -> list[dict]:
 def build_catalog(generated: list[dict], existing: list[dict]) -> list[dict]:
     """扁平列表：导入的条目在前，手工维护的条目保留在末尾。
 
-    同一份 deck 重新导入时沿用已有的 video / blog，避免覆盖回填数据；
+    同一份 deck 重新导入时沿用已有的 video / blog / code，避免覆盖回填数据；
     date 以 markdown front matter 为准，缺失时回退到旧值。
     """
     previous = {item["slides"]: item for item in existing}
@@ -255,6 +256,7 @@ def build_catalog(generated: list[dict], existing: list[dict]) -> list[dict]:
         old = previous.get(item["slides"]) or {}
         item["video"] = old.get("video") or ""
         item["blog"] = old.get("blog") or ""
+        item["code"] = old.get("code") or ""
         item["date"] = item.get("date") or old.get("date") or ""
         merged.append(item)
 

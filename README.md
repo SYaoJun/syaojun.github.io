@@ -24,7 +24,7 @@ bundle exec jekyll serve --livereload
 ├── _data/
 │   ├── semesters.yml    # 学期元数据（侧边栏与课程卡片自动生成）
 │   ├── lectures.yml     # 各学期讲座列表
-│   └── slides.yml       # Teaching 条目表（标题 / 领域 / Slides / Video / PDF / 时间）
+│   └── slides.yml       # Teaching 条目表（标题 / 领域 / Slides / Video / Blog / Code / 时间）
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
 ├── slides/              # Teaching 的 Markdown 源文件（按主题分目录，不参与 Jekyll 构建）
 ├── teaching/            # 编译生成的 slides 页面与共享静态资源
@@ -119,11 +119,12 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
      slides: /teaching/db-cmu-15445-lec01.html
      video: https://www.bilibili.com/video/BV...
      blog: /2026/10/09/git-submodule-guide.html
+     code: https://github.com/SYaoJun/example
      date: "2022-08-30"
    ```
    `slides.yml` 是一张扁平表：`domain` 决定 `/category.html` 里的分组，`date` 决定 `/teaching.html` 的倒序位置。
    `date` 建议写 `YYYY-MM-DD`（按字符串排序），也可以写 `2022 Fall` 这类标签；留空时详情列显示横线，并排在时间线末尾。
-   `video` / `blog` 留空时同样显示为横线。
+   `code` 填写示例代码仓库或示例目录，站内路径与 `https://` 外链都支持；`video` / `blog` / `code` 留空时显示为横线。
 
 **生成视频文字版（Blog）**：
 
