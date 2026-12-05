@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>PivCo-Huffman：位平面化的 Huffman 解码</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="pivco-huffman" class="text-2xl mt-2 font-sans">PivCo-Huffman</h1>
+<h1 id="70-huffman-simd" class="text-2xl mt-2 font-sans">让 70 年的 Huffman 解码变成 SIMD 友好</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="huffman" class="text-2xl mt-2 font-sans">Huffman 的瓶颈不在压缩率</h1></div></div></div></section><section><div><h2 id="70" class="text-xl mt-2 pb-2 font-sans">一个 70 年没变的结构</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">1952 年提出，至今仍在 gzip、PNG、JPEG、HTTP/2 HPACK 里。</li>
+<li class="ml-8">压缩率接近熵下界，几乎无可挑剔。</li>
+<li class="ml-8">真正的瓶颈是<red>解码速度</red>。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">现代存储和网络的吞吐越来越高，熵编码反而成了数据管道的瓶颈。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">本文讨论的论文</h2>
+<p class="font-serif my-1"><strong>PivCo-Huffman</strong>，Marcin Żukowski，arXiv:2606.05765，2026 年 6 月。</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">基于 wavelet tree 的数据结构改造 Huffman 编码。</li>
+<li class="ml-8">目标：SIMD 友好的编码与解码。</li>
+<li class="ml-8">论文报告：解码吞吐持续优于当前最好的 Huffman 实现。</li>
+<li class="ml-8">可对偏斜节点选择性使用 ANS，压缩率接近 ANS 系，同时保持高解压速度。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">作者是 vectorized execution 的提出者、VectorWise 创始人、Snowflake 联合创始人。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="huffman" class="text-2xl mt-2 font-sans">传统 Huffman 为什么慢</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个结构性瓶颈</h2>
+<ol>
+<li class="ml-8"><strong>变长码</strong>：不知道下一个符号从哪一位开始。</li>
+<li class="ml-8"><strong>串行依赖</strong>：解完一个符号，才知道下一位的边界。</li>
+<li class="ml-8"><strong>分支密集</strong>：每一步都要判断走左还是走右。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">三者叠加，CPU 的分支预测和乱序执行都帮不上忙。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">查表法缓解了什么</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">一级表：取 8~12 位直接查出符号和码长。</li>
+<li class="ml-8">多级表：长码走二级表，减少回退。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">它解决了“逐位比较”，但没有解决<red>“符号之间的串行依赖”</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">解码吞吐的天花板</h2>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>每次处理</th>
+<th>主要开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逐位走树</td>
+<td>1 bit</td>
+<td>分支预测失败</td>
+</tr>
+<tr>
+<td>一级查表</td>
+<td>1 符号</td>
+<td>表访问 + 移位</td>
+</tr>
+<tr>
+<td>多级查表</td>
+<td>1 符号</td>
+<td>缓存不友好</td>
+</tr>
+<tr>
+<td>SIMD 批量</td>
+<td>一批符号</td>
+<td>需要新的数据布局</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">要真正并行，必须换一种<red>数据布局</red>，而不是优化循环。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="wavelet-tree" class="text-2xl mt-2 font-sans">Wavelet tree 的启示</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用位图表示“往哪走”</h2>
+<p class="font-serif my-1">wavelet tree 对字母表递归二分：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个内部节点存一个 bitmap。</li>
+<li class="ml-8">bitmap 的第 $i$ 位表示第 $i$ 个元素走左还是走右。</li>
+<li class="ml-8">子节点递归处理各自的子序列。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">关键性质：<red>bitmap 支持 rank/select，可以在 $O(1)$ 内定位</red>。</p></div></div></section><section><div><h2 id="huffman" class="text-xl mt-2 pb-2 font-sans">和 Huffman 的相似性</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Huffman 树也是二叉树，每个内部节点也是一次二分。</li>
+<li class="ml-8">区别在于：Huffman 把结果压成<red>一条变长码流</red>，wavelet tree 把结果拆成<red>每层一个位图</red>。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">如果把 Huffman 树按 wavelet tree 的方式存储，解码就从“读码流”变成“查位图”。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="pivco-huffman" class="text-2xl mt-2 font-sans">PivCo-Huffman 的构造</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">核心想法</h2>
+<p class="font-serif my-1">把 Huffman 树的每个内部节点编码成一个位平面（bitmap）：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">编码一批符号时，每个内部节点记录“这批里哪些符号经过我”。</li>
+<li class="ml-8">所有节点的位平面组成一个矩阵。</li>
+<li class="ml-8">解码时按位平面批量还原，而不是逐位读码流。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">每个内部节点相当于一个 <red>pivot</red>，用位图切分符号集合 —— 这就是 “Pivot-Coded”。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编码过程（示意）</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// 对一批 n 个符号，逐层生成位平面</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">level</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">tree</span><span class="p">.</span><span class="n">height</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">level</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Bitmap</span><span class="w"> </span><span class="nf">bm</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">bm</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">go_right</span><span class="p">(</span><span class="n">tree</span><span class="p">.</span><span class="n">node_at</span><span class="p">(</span><span class="n">level</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">));</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">bm</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">right_subtree</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+<span class="w">        </span><span class="k">else</span><span class="w">       </span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">left_subtree</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">planes</span><span class="p">[</span><span class="n">level</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bm</span><span class="p">;</span><span class="w">      </span><span class="c1">// 一层一个位平面</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">输出不再是连续的码流，而是<red>按层组织的位平面</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">解码过程（示意）</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree</span><span class="p">.</span><span class="n">height</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">level</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="o">--</span><span class="n">level</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Bitmap</span><span class="o">&amp;</span><span class="w"> </span><span class="n">bm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">planes</span><span class="p">[</span><span class="n">level</span><span class="p">];</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 自底向上合并：根据位图判断该符号来自左还是右</span>
+<span class="w">        </span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">merge</span><span class="p">(</span><span class="n">symbols</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">bm</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">level</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">论文的合并顺序与位平面布局有更细的设计，这里只表达<red>“批量、无分支”</red>的思想。</p></div></div></section><section><div><h2 id="simd" class="text-xl mt-2 pb-2 font-sans">为什么能 SIMD 友好</h2>
+<table>
+<thead>
+<tr>
+<th>传统解码</th>
+<th>PivCo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>变长、依赖前一个符号</td>
+<td>定长位平面，按批处理</td>
+</tr>
+<tr>
+<td>每符号一次分支</td>
+<td>位运算直接产生掩码</td>
+</tr>
+<tr>
+<td>内存访问不可预测</td>
+<td>顺序扫描位平面</td>
+</tr>
+<tr>
+<td>一次 1 个符号</td>
+<td>一次 64 / 256 个</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一旦变成“位运算 + 顺序访存”，编译器就能向量化，或者手写 AVX2/AVX-512。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="ans" class="text-2xl mt-2 font-sans">混合 ANS：补上压缩率</h1></div></div></div></section><section><div><h2 id="huffman" class="text-xl mt-2 pb-2 font-sans">Huffman 的固有损失</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个符号至少 1 bit，概率极大时浪费明显。</li>
+<li class="ml-8">整数码长限制，平均码长与熵有 $0 \sim 1$ bit 的差距。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">ANS（rANS/tANS/FSE）能贴近熵，但解码更复杂。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">论文的做法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">大部分节点仍用 PivCo 位平面，保持高吞吐。</li>
+<li class="ml-8">对<red>分布极度偏斜</red>的节点，选择性使用 ANS 编码。</li>
+<li class="ml-8">结果是：压缩率接近 ANS 系 codec，解码速度仍远高于纯 ANS。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这是一个显式的 trade-off：<red>用少量压缩率换大量解码吞吐</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">什么场景更高效</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">适配场景</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么受益</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>列存解压（分析型数据库）</td>
+<td>解压是扫描的必经路径，吞吐直接决定查询速度</td>
+</tr>
+<tr>
+<td>日志与倒排索引</td>
+<td>数据量大、分布偏斜、顺序解码</td>
+</tr>
+<tr>
+<td>搜索引擎 docid / term 解码</td>
+<td>批量解码，天然适合位平面</td>
+</tr>
+<tr>
+<td>网络协议头压缩</td>
+<td>固定表、块小但调用频繁</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">共同特征：<red>解码吞吐是瓶颈，且数据成批到达</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">不适合的场景</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">数据块很小：位平面和元数据的固定开销占比过高。</li>
+<li class="ml-8">随机单条访问：需要定位单个符号，位平面反而更麻烦。</li>
+<li class="ml-8">压缩率优先于速度：直接用 zstd / xz / ANS。</li>
+<li class="ml-8">现有格式兼容性要求高：gzip/PNG 的码流布局不能改。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">和现有编解码器的关系</h2>
+<table>
+<thead>
+<tr>
+<th>编解码器</th>
+<th>熵编码阶段</th>
+<th>能不能替换</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zstd</td>
+<td>FSE (tANS)</td>
+<td>理论可以，需重写格式</td>
+</tr>
+<tr>
+<td>gzip / DEFLATE</td>
+<td>限长 Huffman</td>
+<td>码流固定，难替换</td>
+</tr>
+<tr>
+<td>列存格式（Parquet 等）</td>
+<td>多种可选</td>
+<td>新增一种编码方式可行</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">最现实的落地位置：<red>自研存储格式的熵编码层</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">实现要点</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四个工程问题</h2>
+<ol>
+<li class="ml-8"><strong>位平面布局</strong>：按层还是按节点，决定缓存局部性。</li>
+<li class="ml-8"><strong>批量大小</strong>：64 / 256 / 1024，影响 SIMD 利用率和尾块处理。</li>
+<li class="ml-8"><strong>边界处理</strong>：批量不整除时，最后一个块的掩码。</li>
+<li class="ml-8"><strong>元数据</strong>：树结构和位平面长度要可恢复，否则省下的空间又还回去。</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个最小验证路径</h2>
+<ol>
+<li class="ml-8">用真实数据统计符号频率，构建 Huffman 树。</li>
+<li class="ml-8">实现传统查表解码，测吞吐作为基线。</li>
+<li class="ml-8">实现位平面版本，只做标量，验证正确性。</li>
+<li class="ml-8">加 SIMD，测吞吐和压缩率。</li>
+<li class="ml-8">换三种分布（均匀、Zipf、真实日志）重复实验。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">先证明正确，再证明快，最后才谈优化。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四句话</h2>
+<ol>
+<li class="ml-8">Huffman 的压缩率已接近极限，瓶颈在解码的串行依赖。</li>
+<li class="ml-8">PivCo 用 wavelet tree 的思路，把变长码流改成按层的位平面。</li>
+<li class="ml-8">位平面让批量、无分支、顺序访存成为可能，从而 SIMD 友好。</li>
+<li class="ml-8">对偏斜节点混用 ANS，可以在压缩率和吞吐之间取得新的平衡点。</li>
+</ol><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">读这篇论文的价值不在背结论，而在学<red>“换数据布局来换并行度”</red>这个思路。</p>
+</blockquote></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1>
+<ol>
+<li class="ml-8">给定一组符号频率，手动画出 Huffman 树，并写出每个内部节点的位平面含义。</li>
+<li class="ml-8">为什么“变长码流”会限制 SIMD？从数据依赖的角度解释。</li>
+<li class="ml-8">设计一个实验：比较查表解码和位平面解码在不同批量大小下的吞吐。</li>
+<li class="ml-8">如果只用 ANS，压缩率会提高多少？解码吞吐会下降多少？</li>
+<li class="ml-8">位平面方案对缓存行利用率有什么影响？画出示意图。</li>
+</ol></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="PivCo-Huffman">1</span>
+        
+        <span class="nav-dot" data-h="1" title="Huffman 的瓶颈不在压缩率">2</span>
+        
+        <span class="nav-dot" data-h="2" title="传统 Huffman 为什么慢">3</span>
+        
+        <span class="nav-dot" data-h="3" title="Wavelet tree 的启示">4</span>
+        
+        <span class="nav-dot" data-h="4" title="PivCo-Huffman 的构造">5</span>
+        
+        <span class="nav-dot" data-h="5" title="混合 ANS：补上压缩率">6</span>
+        
+        <span class="nav-dot" data-h="6" title="什么场景更高效">7</span>
+        
+        <span class="nav-dot" data-h="7" title="实现要点">8</span>
+        
+        <span class="nav-dot" data-h="8" title="小结">9</span>
+        
+        <span class="nav-dot" data-h="9" title="练习">10</span>
+        
+        <span class="nav-dot" data-h="10" title="谢谢">11</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>C++ 枚举与命名空间</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">大纲</h2>
+<ol>
+<li class="ml-8">const</li>
+<li class="ml-8">枚举</li>
+<li class="ml-8">命名空间</li>
+<li class="ml-8">constexpr</li>
+</ol></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">枚举</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">C语言中的枚举</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">enum</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Red</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Green</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Blue</span>
+<span class="p">};</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">C++中的枚举</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Color</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Red</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Green</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Blue</span>
+<span class="p">};</span>
+</code></pre></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">存在的问题</h2>
+<ol>
+<li class="ml-8">会隐式转换为int</li>
+<li class="ml-8">会污染全局命名空间</li>
+<li class="ml-8">没有作用域</li>
+</ol></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">区别</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">C语言中的枚举可以被隐式转换</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">enum</span><span class="w"> </span><span class="n">Color</span><span class="w"> </span><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Red</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">color</span><span class="p">;</span><span class="w"> </span><span class="c1">// 正确，因为C语言中枚举可以被隐式转换为整型</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">C++中的枚举不可以被隐式转换</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Color</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Red</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Green</span><span class="p">,</span>
+<span class="w">    </span><span class="n">Blue</span>
+<span class="p">};</span>
+<span class="n">Color</span><span class="w"> </span><span class="n">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Color</span><span class="o">::</span><span class="n">Red</span><span class="p">;</span>
+<span class="c1">// int i = color; // 错误，因为C++中的枚举不可以被隐式转换为整型</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">color</span><span class="p">);</span><span class="w"> </span><span class="c1">// 需要显式转换</span>
+</code></pre></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">命名空间</h2>
+<h2 id="_2" class="text-xl mt-2 pb-2 font-sans">命名空间的注意事项</h2>
+<ol>
+<li class="ml-8">命名空间可以防止名称冲突，尤其是在大型项目中，多个库可能会定义相同名称的类或函数。</li>
+<li class="ml-8">使用命名空间可以提高代码的可读性和组织性，使得代码结构更加清晰。</li>
+<li class="ml-8">命名空间可以嵌套，允许在一个命名空间中定义另一个命名空间，从而进一步组织代码。</li>
+<li class="ml-8">在使用命名空间时，可以使用<code>using</code>声明来简化代码，但要注意可能引入的名称冲突。</li>
+</ol>
+<h2 id="_3" class="text-xl mt-2 pb-2 font-sans">为什么要引入命名空间</h2>
+<p class="font-serif my-1">引入命名空间的主要原因是为了避免名称冲突和提高代码的可维护性。在大型项目中，多个开发者可能会定义相同名称的变量、函数或类，使用命名空间可以确保这些名称不会互相干扰。此外，命名空间还可以帮助开发者更好地组织代码，使得代码结构更加清晰，便于理解和维护。</p></div></section></section><section><section><div><h2 id="constexpr" class="text-xl mt-2 pb-2 font-sans">constexpr</h2>
+<p class="font-serif my-1">// constexpr的注意事项:
+// 1. constexpr函数必须在编译时可求值，且其返回值必须是常量表达式。
+// 2. constexpr变量在定义时必须初始化，并且只能被初始化一次。
+// 3. constexpr函数可以有多个参数，但所有参数都必须是常量表达式。
+// 4. 在C++11中，constexpr函数的主体只能是单一的return语句；从C++14开始，可以包含更复杂的逻辑。
+// 5. constexpr变量和函数的使用可以提高代码的性能，因为它们在编译时计算而不是运行时计算。
+// 6. constexpr可以与其他关键字（如inline）结合使用，以进一步优化代码。</p></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="大纲">1</span>
+        
+        <span class="nav-dot" data-h="1" title="枚举">2</span>
+        
+        <span class="nav-dot" data-h="2" title="存在的问题">3</span>
+        
+        <span class="nav-dot" data-h="3" title="区别">4</span>
+        
+        <span class="nav-dot" data-h="4" title="命名空间">5</span>
+        
+        <span class="nav-dot" data-h="5" title="constexpr">6</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

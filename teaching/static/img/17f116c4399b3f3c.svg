@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="570" viewBox="0 0 1000 570">
+  <style>
+    .edge { stroke: #4b5563; stroke-width: 2; fill: none; }
+    .node { fill: #f3f4f6; stroke: #374151; stroke-width: 2; }
+    .leaf { fill: #dbeafe; stroke: #1d4ed8; stroke-width: 2; }
+    .weight { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 16px; font-weight: 600; fill: #111827; }
+    .letter { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 19px; font-weight: 600; fill: #1e3a8a; }
+    .freq { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 12px; fill: #4b5563; }
+    .bit { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 16px; font-weight: 600; fill: #6b7280; }
+    .code { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 15px; font-weight: 600; fill: #2563eb; }
+  </style>
+
+  <line class="edge" x1="500" y1="60" x2="130" y2="170"/>
+  <line class="edge" x1="500" y1="60" x2="760" y2="170"/>
+  <line class="edge" x1="760" y1="170" x2="520" y2="280"/>
+  <line class="edge" x1="760" y1="170" x2="860" y2="280"/>
+  <line class="edge" x1="520" y1="280" x2="410" y2="390"/>
+  <line class="edge" x1="520" y1="280" x2="630" y2="390"/>
+  <line class="edge" x1="860" y1="280" x2="760" y2="390"/>
+  <line class="edge" x1="860" y1="280" x2="950" y2="390"/>
+  <line class="edge" x1="760" y1="390" x2="690" y2="500"/>
+  <line class="edge" x1="760" y1="390" x2="830" y2="500"/>
+
+  <circle class="node" cx="500" cy="60" r="27"/>
+  <circle class="leaf" cx="130" cy="170" r="27"/>
+  <circle class="node" cx="760" cy="170" r="27"/>
+  <circle class="node" cx="520" cy="280" r="27"/>
+  <circle class="node" cx="860" cy="280" r="27"/>
+  <circle class="leaf" cx="410" cy="390" r="27"/>
+  <circle class="leaf" cx="630" cy="390" r="27"/>
+  <circle class="leaf" cx="950" cy="390" r="27"/>
+  <circle class="node" cx="760" cy="390" r="27"/>
+  <circle class="leaf" cx="690" cy="500" r="27"/>
+  <circle class="leaf" cx="830" cy="500" r="27"/>
+
+  <text class="weight" x="500" y="66" text-anchor="middle">100</text>
+  <text class="weight" x="760" y="176" text-anchor="middle">55</text>
+  <text class="weight" x="520" y="286" text-anchor="middle">25</text>
+  <text class="weight" x="860" y="286" text-anchor="middle">30</text>
+  <text class="weight" x="760" y="396" text-anchor="middle">14</text>
+
+  <text class="letter" x="130" y="166" text-anchor="middle">A</text>
+  <text class="freq" x="130" y="185" text-anchor="middle">45</text>
+  <text class="letter" x="410" y="386" text-anchor="middle">C</text>
+  <text class="freq" x="410" y="405" text-anchor="middle">12</text>
+  <text class="letter" x="630" y="386" text-anchor="middle">B</text>
+  <text class="freq" x="630" y="405" text-anchor="middle">13</text>
+  <text class="letter" x="950" y="386" text-anchor="middle">D</text>
+  <text class="freq" x="950" y="405" text-anchor="middle">16</text>
+  <text class="letter" x="690" y="496" text-anchor="middle">F</text>
+  <text class="freq" x="690" y="515" text-anchor="middle">5</text>
+  <text class="letter" x="830" y="496" text-anchor="middle">E</text>
+  <text class="freq" x="830" y="515" text-anchor="middle">9</text>
+
+  <text class="bit" x="280" y="108">0</text>
+  <text class="bit" x="644" y="108">1</text>
+  <text class="bit" x="596" y="220">0</text>
+  <text class="bit" x="826" y="220">1</text>
+  <text class="bit" x="428" y="340">0</text>
+  <text class="bit" x="600" y="340">1</text>
+  <text class="bit" x="774" y="340">0</text>
+  <text class="bit" x="918" y="340">1</text>
+  <text class="bit" x="696" y="452">0</text>
+  <text class="bit" x="806" y="452">1</text>
+
+  <text class="code" x="130" y="223" text-anchor="middle">0</text>
+  <text class="code" x="410" y="443" text-anchor="middle">100</text>
+  <text class="code" x="630" y="443" text-anchor="middle">101</text>
+  <text class="code" x="760" y="443" text-anchor="middle">110</text>
+  <text class="code" x="950" y="443" text-anchor="middle">111</text>
+  <text class="code" x="690" y="553" text-anchor="middle">1100</text>
+  <text class="code" x="830" y="553" text-anchor="middle">1101</text>
+</svg>

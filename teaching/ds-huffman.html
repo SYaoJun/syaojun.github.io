@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>哈夫曼算法与编码</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">哈夫曼算法与编码</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">编码：用更少的比特表示数据</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">定长编码</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个字符使用相同长度的二进制串。</li>
+<li class="ml-8">n 种字符至少需要 $\lceil \log_2 n \rceil$ 位。</li>
+<li class="ml-8">例：A~F 共 6 种字符，每个用 3 位。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">问题：所有字符一视同仁，出现 45 次的 A 和出现 5 次的 F，都占 3 位。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">变长编码</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">高频字符用短码，低频字符用长码，平均码长下降。</li>
+<li class="ml-8">例：A 用 1 位，F 用 4 位。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">代价：变长编码必须能够<red>无歧义地解码</red>，否则收到一串 0/1 就不知道该怎么切分。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">反例：有歧义的编码</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>A = 0
+B = 01
+C = 1
+</code></pre></div>
+
+<p class="font-serif my-1">收到 <code>01</code>：是 <code>B</code>，还是 <code>A</code> 后面跟着 <code>C</code>？</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">根源：<code>0</code> 是 <code>01</code> 的前缀，解码时无法判断该不该停下来。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">前缀码</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">任何一个码字都不是另一个码字的前缀。</li>
+<li class="ml-8">解码时从左往右读，一旦凑出一个码字就输出一个字符，然后重新开始。</li>
+<li class="ml-8">前缀码与二叉树一一对应：字符只存放在<red>叶子</red>上。</li>
+</ul>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/132ae72d5296ab05.svg" width="900"/></p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编码树</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个叶子存放一个字符。</li>
+<li class="ml-8">左分支记 0，右分支记 1。</li>
+<li class="ml-8">根到叶子的路径就是该字符的编码，叶子深度就是码长。</li>
+<li class="ml-8">前缀性质 ⇔ 所有字符都在叶子上，内部节点不存放字符。</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">哈夫曼算法</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">问题：什么形状的树最省？</h2>
+<p class="font-serif my-1">给定字符集 $C$ 和每个字符的频率 $f(c)$，编码的总长度为：</p>
+<p class="font-serif my-1">[ B(T) = \sum_{c \in C} f(c) \cdot d_T(c) ]</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">$d_T(c)$ 是字符 $c$ 所在叶子的深度，也就是码长。</li>
+<li class="ml-8">目标：在所有前缀码对应的二叉树中，最小化 $B(T)$。</li>
+<li class="ml-8">这个量也叫<red>带权外部路径长度（WPL）</red>。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">直觉：频率越高的字符，应该离根越近。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">贪心策略</h2>
+<ol>
+<li class="ml-8">每个字符各自成一棵单节点树，放入森林。</li>
+<li class="ml-8">从森林中取出根权值<red>最小</red>的两棵树，合并成一棵新树，新根的权值为两者之和。</li>
+<li class="ml-8">把新树放回森林，重复 $n-1$ 次，直到只剩一棵树。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">为什么取最小的两个？因为它们在最终的树里一定位于最深处。</p></div></div></section><section><div><h2 id="6" class="text-xl mt-2 pb-2 font-sans">例子：6 个字符</h2>
+<table>
+<thead>
+<tr>
+<th>字符</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+<th>D</th>
+<th>E</th>
+<th>F</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>频率</td>
+<td>45</td>
+<td>13</td>
+<td>12</td>
+<td>16</td>
+<td>9</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">构造过程：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>取出</th>
+<th>合并后</th>
+<th>森林中的根权值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始</td>
+<td>—</td>
+<td>—</td>
+<td>45, 16, 13, 12, 9, 5</td>
+</tr>
+<tr>
+<td>1</td>
+<td>5, 9</td>
+<td>14</td>
+<td>45, 16, 13, 12, 14</td>
+</tr>
+<tr>
+<td>2</td>
+<td>12, 13</td>
+<td>25</td>
+<td>45, 16, 25, 14</td>
+</tr>
+<tr>
+<td>3</td>
+<td>14, 16</td>
+<td>30</td>
+<td>45, 25, 30</td>
+</tr>
+<tr>
+<td>4</td>
+<td>25, 30</td>
+<td>55</td>
+<td>45, 55</td>
+</tr>
+<tr>
+<td>5</td>
+<td>45, 55</td>
+<td>100</td>
+<td>100</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">最终的哈夫曼树</h2>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/17f116c4399b3f3c.svg" width="760"/></p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编码表与代价</h2>
+<table>
+<thead>
+<tr>
+<th>字符</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+<th>D</th>
+<th>E</th>
+<th>F</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>频率</td>
+<td>45</td>
+<td>13</td>
+<td>12</td>
+<td>16</td>
+<td>9</td>
+<td>5</td>
+</tr>
+<tr>
+<td>编码</td>
+<td>0</td>
+<td>101</td>
+<td>100</td>
+<td>111</td>
+<td>1101</td>
+<td>1100</td>
+</tr>
+<tr>
+<td>码长</td>
+<td>1</td>
+<td>3</td>
+<td>3</td>
+<td>3</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>贡献位数</td>
+<td>45</td>
+<td>39</td>
+<td>36</td>
+<td>48</td>
+<td>36</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">总位数 $45+39+36+48+36+20 = 224$，平均码长 $224/100 = 2.24$ 位。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">编码与解码</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">编码：查表，把每个字符替换成对应的码字。</li>
+<li class="ml-8">解码：从根出发，读到 0 走左、读到 1 走右，到达叶子就输出字符并回到根。</li>
+</ul>
+<p class="font-serif my-1">例：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="mf">101</span><span class="w">  </span><span class="mf">100</span><span class="w">  </span><span class="mf">0</span><span class="w">  </span><span class="mf">111</span><span class="w">  </span><span class="mf">1101</span><span class="w">  </span><span class="mf">1100</span>
+<span class="w"> </span><span class="n">B</span><span class="w">    </span><span class="n">C</span><span class="w">    </span><span class="n">A</span><span class="w">   </span><span class="n">D</span><span class="w">     </span><span class="n">E</span><span class="w">     </span><span class="n">F</span>
+</code></pre></div>
+
+<p class="font-serif my-1">前缀码不需要任何分隔符，解码过程天然无歧义。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">压缩效果</h2>
+<table>
+<thead>
+<tr>
+<th>编码方式</th>
+<th>每个字符</th>
+<th>100 个字符</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ASCII</td>
+<td>8 位</td>
+<td>800 位</td>
+</tr>
+<tr>
+<td>定长编码</td>
+<td>3 位</td>
+<td>300 位</td>
+</tr>
+<tr>
+<td>哈夫曼编码</td>
+<td>2.24 位</td>
+<td>224 位</td>
+</tr>
+</tbody>
+</table>
+<ul class="list-disc font-serif">
+<li class="ml-8">相对定长编码节省约 25%，相对 ASCII 节省约 72%。</li>
+<li class="ml-8">频率分布越不均匀，优势越大；所有字符等频时退化为定长编码。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">注意：还需要额外存储/传输码表，短文本未必划算。</p></div></div></section><section><div><h2 id="1" class="text-xl mt-2 pb-2 font-sans">正确性：引理 1（贪心选择）</h2>
+<p class="font-serif my-1"><strong>设 $x$、$y$ 是频率最小的两个字符，则存在一棵最优树，$x$ 和 $y$ 深度相同且互为兄弟。</strong></p>
+<ul class="list-disc font-serif">
+<li class="ml-8">取任意一棵最优树 $T$，设 $a$、$b$ 是最深的一对兄弟叶子。</li>
+<li class="ml-8">交换 $x$ 与 $a$：因为 $f(x) \le f(a)$，且 $a$ 的深度不小于 $x$ 的深度，总代价不增。</li>
+<li class="ml-8">再交换 $y$ 与 $b$，同理。于是得到一棵以 $x$、$y$ 为最深兄弟的最优树。</li>
+</ul></div></section><section><div><h2 id="2" class="text-xl mt-2 pb-2 font-sans">正确性：引理 2（最优子结构）</h2>
+<p class="font-serif my-1"><strong>把 $x$、$y$ 合并成 $z$（$f(z)=f(x)+f(y)$）后，新问题的最优树把 $z$ 展开，就得到原问题的最优树。</strong></p>
+<ul class="list-disc font-serif">
+<li class="ml-8">若 $T$ 是原问题的最优树，把 $x$、$y$ 从兄弟位置收缩成叶子 $z$，得到 $T'$，且 $B(T) = B(T') + f(x) + f(y)$。</li>
+<li class="ml-8">若 $T'$ 不是新问题的最优解，设 $T''$ 更优，则展开 $z$ 后得到的树比 $T$ 更优，矛盾。</li>
+<li class="ml-8">反之同理。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">由引理 1、2 对字符个数归纳，哈夫曼算法得到的一定是最优前缀码。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">实现：节点与比较器</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">freq</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">ch</span><span class="p">;</span><span class="w">                       </span><span class="c1">// 内部节点为 '\0'</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">right</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Node</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span>
+<span class="w">        </span><span class="o">:</span><span class="w"> </span><span class="n">freq</span><span class="p">(</span><span class="n">f</span><span class="p">),</span><span class="w"> </span><span class="n">ch</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="n">left</span><span class="p">(</span><span class="n">l</span><span class="p">),</span><span class="w"> </span><span class="n">right</span><span class="p">(</span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">};</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Cmp</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// 小根堆：频率小的优先</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">operator</span><span class="p">()(</span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">freq</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">b</span><span class="o">-&gt;</span><span class="n">freq</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">需要包含 <code>&lt;queue&gt;</code>、<code>&lt;vector&gt;</code>、<code>&lt;string&gt;</code>。</li>
+<li class="ml-8">叶子保存字符，内部节点只保存权值，用 <code>'\0'</code> 区分。</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">实现：构建哈夫曼树</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="nf">buildHuffman</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">freq</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">priority_queue</span><span class="o">&lt;</span><span class="n">Node</span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="n">vector</span><span class="o">&lt;</span><span class="n">Node</span><span class="o">*&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">Cmp</span><span class="o">&gt;</span><span class="w"> </span><span class="n">pq</span><span class="p">;</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">256</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">c</span><span class="p">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">freq</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Node</span><span class="p">(</span><span class="n">freq</span><span class="p">[</span><span class="n">c</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)</span><span class="n">c</span><span class="p">));</span>
+
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">pq</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">top</span><span class="p">();</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">top</span><span class="p">();</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">        </span><span class="n">pq</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Node</span><span class="p">(</span><span class="n">a</span><span class="o">-&gt;</span><span class="n">freq</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="o">-&gt;</span><span class="n">freq</span><span class="p">,</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">pq</span><span class="p">.</span><span class="n">top</span><span class="p">();</span><span class="w">               </span><span class="c1">// 只剩一棵树</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">每次弹出两个最小节点、压入一个新节点，循环 $n-1$ 次。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">实现：生成编码表</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// table[c] 保存字符 c 的码字</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">genCode</span><span class="p">(</span><span class="n">Node</span><span class="o">*</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">string</span><span class="o">&amp;</span><span class="w"> </span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="n">vector</span><span class="o">&lt;</span><span class="n">string</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">table</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">root</span><span class="o">-&gt;</span><span class="n">left</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">root</span><span class="o">-&gt;</span><span class="n">right</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">      </span><span class="c1">// 叶子</span>
+<span class="w">        </span><span class="n">table</span><span class="p">[(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="n">root</span><span class="o">-&gt;</span><span class="n">ch</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cur</span><span class="p">.</span><span class="n">empty</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"0"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">cur</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cur</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="sc">'0'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">genCode</span><span class="p">(</span><span class="n">root</span><span class="o">-&gt;</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="n">table</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cur</span><span class="p">.</span><span class="n">pop_back</span><span class="p">();</span>
+
+<span class="w">    </span><span class="n">cur</span><span class="p">.</span><span class="n">push_back</span><span class="p">(</span><span class="sc">'1'</span><span class="p">);</span>
+<span class="w">    </span><span class="n">genCode</span><span class="p">(</span><span class="n">root</span><span class="o">-&gt;</span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="n">table</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cur</span><span class="p">.</span><span class="n">pop_back</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">只有一个字符时必须特判：否则 <code>cur</code> 为空，编码成空串，无法解码。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">复杂度</h2>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>复杂度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>统计频率</td>
+<td>O(文本长度)</td>
+</tr>
+<tr>
+<td>建堆（自底向上）</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>n-1 次合并</td>
+<td>O(n log n)</td>
+</tr>
+<tr>
+<td>生成编码表</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>编码</td>
+<td>O(总字符数)</td>
+</tr>
+<tr>
+<td>解码</td>
+<td>O(总比特数)</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">空间复杂度 O(n)，其中 n 是不同字符的个数。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">逐个 push 建堆是 O(n log n)，自底向上建堆可以做到 O(n)，不影响总复杂度。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">哈夫曼树的性质</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">没有度为 1 的节点；n 个叶子对应 n-1 个内部节点。</li>
+<li class="ml-8">所有内部节点的权值之和等于 WPL。</li>
+<li class="ml-8">哈夫曼树<red>不唯一</red>：左右子树可以交换，相同权值的合并顺序也可以不同，但最优代价相同。</li>
+<li class="ml-8">频率相同的字符，码长不一定相同；但所有码字构成前缀码。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">熵：理论下界</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">信源熵 $H = -\sum_c p(c)\log_2 p(c)$，是最优编码平均码长的下界。</li>
+<li class="ml-8">哈夫曼编码满足 $H \le L &lt; H + 1$。</li>
+<li class="ml-8">本例：$H \approx 2.22$，$L = 2.24$，几乎贴着下界。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">要突破整数比特的限制，需要一次编码多个符号，例如算术编码。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">工程中的哈夫曼</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">DEFLATE（gzip / zip / png）：码长限制为 15 位，需要限长哈夫曼。</li>
+<li class="ml-8">JPEG、MP3：码表随数据一起传输。</li>
+<li class="ml-8">HTTP/2、HTTP/3 头部压缩（HPACK / QPACK）：使用固定哈夫曼表。</li>
+<li class="ml-8">自适应哈夫曼（FGK）：边读边更新树，不需要预先统计频率。</li>
+<li class="ml-8">规范哈夫曼：只传码长，按统一规则重建码字，节省码表空间。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">小结</h2>
+<ol>
+<li class="ml-8">前缀码 ⇔ 二叉树，编码问题转化为构造最优树。</li>
+<li class="ml-8">贪心：每次合并权值最小的两棵树，共合并 n-1 次。</li>
+<li class="ml-8">复杂度 O(n log n)，平均码长满足 $H \le L &lt; H+1$。</li>
+<li class="ml-8">最优树的形态不唯一，但最优代价唯一。</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">练习</h2>
+<ol>
+<li class="ml-8">对频率 {5, 7, 10, 15, 20, 45} 构造哈夫曼树，求 WPL 和编码表。</li>
+<li class="ml-8">证明：哈夫曼树中不存在度为 1 的节点。</li>
+<li class="ml-8">给定一组码字，如何判断它是不是前缀码？</li>
+<li class="ml-8">如果限制最大码长为 L，哈夫曼算法还正确吗？应该怎样修改？</li>
+<li class="ml-8">只有一个字符时，编码长度应该是多少？为什么？</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="哈夫曼算法与编码">1</span>
+        
+        <span class="nav-dot" data-h="1" title="编码：用更少的比特表示数据">2</span>
+        
+        <span class="nav-dot" data-h="2" title="哈夫曼算法">3</span>
+        
+        <span class="nav-dot" data-h="3" title="谢谢">4</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>伸展树（Splay Tree）</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="splay-tree" class="text-2xl mt-2 font-sans">伸展树 Splay Tree</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">为什么还需要另一种平衡树？</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">二叉搜索树的困境</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">查找、插入、删除的代价都是 $O(h)$，$h$ 为树高。</li>
+<li class="ml-8">有序插入会退化成一条链，$h = n$。</li>
+<li class="ml-8">AVL 树、红黑树用高度、颜色等额外信息维持平衡，实现复杂。</li>
+<li class="ml-8">它们对所有节点“一视同仁”，不关心谁被访问得更多。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">现实中，访问往往有很强的<red>局部性</red>：刚访问过的数据，很可能马上又被访问。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">利用局部性</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">缓存、索引、符号表都有明显的热点数据。</li>
+<li class="ml-8">如果把热点节点不断推向靠近根的位置，平均访问代价会显著降低。</li>
+<li class="ml-8">于是有了自调整（self-adjusting）的二叉搜索树：伸展树。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">伸展树的核心思想</h2>
+<ol>
+<li class="ml-8">不存储任何平衡信息：没有高度、颜色、优先级。</li>
+<li class="ml-8">每次访问节点 x 后，通过旋转把 x 一路推到根，称为 <code>splay(x)</code>。</li>
+<li class="ml-8">单次操作最坏 $O(n)$，但任意 m 次操作均摊 $O(m\log n)$。</li>
+<li class="ml-8">访问模式越局部，实际性能越好。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">代价：树可能变得很不平衡，单次操作没有最坏情况保证。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">旋转与三种情形</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">基础：旋转</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">左旋、右旋都保持二叉搜索树的中序序列不变。</li>
+<li class="ml-8">把 x 旋转到父节点 p 的位置：</li>
+<li class="ml-8">x 上升一层，p 下降一层；</li>
+<li class="ml-8">x 原来靠向 p 的那棵子树，改挂到 p 的另一侧。</li>
+<li class="ml-8">旋转只会改变局部指针，代价 O(1)。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">下面的三种情形，都是由单旋转组合出来的。</p></div></div></section><section><div><h2 id="1zig" class="text-xl mt-2 pb-2 font-sans">情形 1：zig</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">x 的父节点 p 就是根。</li>
+<li class="ml-8">对 x 做一次旋转，x 成为新的根。</li>
+</ul>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/5bf77acd7ba69be8.svg" width="640"/></p></div></section><section><div><h2 id="2zig-zig" class="text-xl mt-2 pb-2 font-sans">情形 2：zig-zig</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">x 与 p 同为左孩子，或同为右孩子。</li>
+<li class="ml-8">先对 g 旋转 p，再对 p 旋转 x。</li>
+<li class="ml-8">注意顺序：<red>先父后子</red>。</li>
+</ul>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/905ec7e444335cad.svg" width="820"/></p></div></section><section><div><h2 id="3zig-zag" class="text-xl mt-2 pb-2 font-sans">情形 3：zig-zag</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">x 与 p 一个在左、一个在右，方向相反。</li>
+<li class="ml-8">先对 p 旋转 x，再对 g 旋转 x。</li>
+<li class="ml-8">注意顺序：<red>先子后父</red>。</li>
+</ul>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/0558862c6a678630.svg" width="820"/></p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">为什么不能一路单旋到根？</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">设树是一条长链，访问最深的节点 x。</li>
+<li class="ml-8">若每次都把 x 直接向上单旋（等价于 move-to-root），链的形状几乎不变，只是整体翻转。</li>
+<li class="ml-8">下一次访问新的最深节点，仍然要走 $O(n)$ 步，m 次访问退化为 $O(mn)$。</li>
+<li class="ml-8">zig-zig 先把父节点提上来，相当于把访问路径<red>成对折叠</red>，路径长度大约减半，为均摊分析中的势能下降埋下伏笔。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一句话：zig-zig 的顺序不是随便定的，它决定了伸展树能否达到均摊 $O(\log n)$。</p></div></div></section><section><div><h2 id="splay" class="text-xl mt-2 pb-2 font-sans">splay 操作</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">splay</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">y</span><span class="p">];</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 同侧：先转 y；异侧：先转 x</span>
+<span class="w">            </span><span class="n">rotate</span><span class="p">(</span><span class="n">isRight</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">isRight</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">rotate</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">循环不变式：每次迭代后 x 的深度减少 2（没有祖父时减少 1）。</li>
+<li class="ml-8">迭代实现，不用担心递归爆栈。</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">基本操作</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">查找</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">按普通 BST 查找。</li>
+<li class="ml-8">找到就 <code>splay(x)</code>，把它推到根。</li>
+<li class="ml-8">找不到也 <code>splay</code> 最后一个访问的节点，让“最接近”的节点上浮，为后续访问做准备。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">bool</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">last</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">]];</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">splay</span><span class="p">(</span><span class="n">p</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">last</span><span class="p">)</span><span class="w"> </span><span class="n">splay</span><span class="p">(</span><span class="n">last</span><span class="p">);</span><span class="w">             </span><span class="c1">// 把最后访问的节点提到根</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">插入</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">按 BST 插入新叶子，然后 <code>splay</code> 新节点。</li>
+<li class="ml-8">若键已存在，计数加一后再 <code>splay</code> 该节点。</li>
+<li class="ml-8">插入后新节点一定在根，接下来访问它的代价是 O(1)。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">insert</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">]];</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="o">++</span><span class="n">cnt</span><span class="p">[</span><span class="n">p</span><span class="p">];</span><span class="w"> </span><span class="n">pull</span><span class="p">(</span><span class="n">p</span><span class="p">);</span><span class="w">             </span><span class="c1">// 已存在</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">++</span><span class="n">tot</span><span class="p">;</span>
+<span class="w">        </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">cnt</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="n">fa</span><span class="p">[</span><span class="n">p</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">f</span><span class="p">][</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">f</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">splay</span><span class="p">(</span><span class="n">p</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">删除</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">先把目标节点 splay 到根。</li>
+<li class="ml-8">若计数大于 1，直接减一。</li>
+<li class="ml-8">否则拆掉根，合并左右两棵子树。</li>
+<li class="ml-8">合并方法：在左子树中找最大节点 m，splay(m) 后把右子树挂到 m 的右侧。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">因为 m 是左子树的最大值，它一定小于右子树中的所有键，挂上去后仍然满足 BST 性质。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">删除：代码</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">erase</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">contains</span><span class="p">(</span><span class="n">v</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">          </span><span class="c1">// 存在时 v 已在根</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cnt</span><span class="p">[</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">--</span><span class="n">cnt</span><span class="p">[</span><span class="n">x</span><span class="p">];</span><span class="w"> </span><span class="n">pull</span><span class="p">(</span><span class="n">x</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">L</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">fa</span><span class="p">[</span><span class="n">L</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">R</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                 </span><span class="c1">// 断开左右子树</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">L</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">R</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">R</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">L</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">L</span><span class="p">;</span><span class="w">                          </span><span class="c1">// 在左子树中找最大值</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">L</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">ch</span><span class="p">[</span><span class="n">m</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">m</span><span class="p">][</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">splay</span><span class="p">(</span><span class="n">m</span><span class="p">);</span><span class="w">                          </span><span class="c1">// m 成为左子树的根</span>
+<span class="w">    </span><span class="n">ch</span><span class="p">[</span><span class="n">m</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">R</span><span class="p">;</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">R</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w"> </span><span class="n">pull</span><span class="p">(</span><span class="n">m</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">空指针统一用哨兵 0 表示，<code>fa[0] = 0</code> 不会影响任何真实节点。</p></div></div></section><section><div><h2 id="split-join" class="text-xl mt-2 pb-2 font-sans">split 与 join</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>split(v)</code>：把树拆成 <code>&lt; v</code> 和 <code>&gt;= v</code> 两棵。</li>
+<li class="ml-8">先 <code>contains(v)</code>；根的左子树全部小于 v，根和右子树全部不小于 v。</li>
+<li class="ml-8"><code>join(L, R)</code>：要求 L 中所有键都小于 R 中的键。</li>
+<li class="ml-8">在 L 中 splay 最大节点 m，把 R 挂到 m 的右子树。</li>
+<li class="ml-8">用 split/join 可以组合出插入、删除、区间操作。</li>
+<li class="ml-8">两者都是均摊 $O(\log n)$。</li>
+</ul></div></section><section><div><h2 id="3" class="text-xl mt-2 pb-2 font-sans">例子：访问 3</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">初始是一棵平衡的 1~7。</li>
+<li class="ml-8">3 是 2 的右孩子，2 是 4 的左孩子，属于 zig-zag。</li>
+<li class="ml-8">两次旋转后，3 成为根，树仍然保持 BST 性质。</li>
+</ul>
+<p class="font-serif my-1"><img style="display:block;margin:0 auto;" src="./static/img/53a5913d8fbef5b2.svg" width="820"/></p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">继续访问 5，就会从当前的形状出发再调整一次，热点不断向根靠拢。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">均摊分析</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">势能法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">记 <code>size(x)</code> 为 x 子树的节点数，定义 rank：$r(x) = \log_2 size(x)$。</li>
+<li class="ml-8">势函数：$\Phi(T) = \sum_{x \in T} r(x)$。</li>
+<li class="ml-8">一步 zig-zig / zig-zag 的均摊代价 ≤ $3(r'(x) - r(x))$。</li>
+<li class="ml-8">最后一步 zig 的均摊代价 ≤ $1 + 3(r'(x) - r(x))$。</li>
+<li class="ml-8">累加后一次 splay 的均摊代价 ≤ $3(r(root) - r(x)) + 1 = O(\log n)$。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">直观理解：zig-zig 把路径成对折叠，使势能大幅下降，相当于为后续操作“预付”了代价。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">均摊结论</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">从空树开始，任意 m 次操作的总代价为 $O((n+m)\log n)$。</li>
+<li class="ml-8">单次操作最坏仍然是 $O(n)$，例如在长链上访问最深节点。</li>
+<li class="ml-8">初始建树可以递归地把有序数组建成平衡树，$O(n)$。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">注意：这是均摊保证，不是最坏保证。实时系统里要谨慎使用。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">顺序访问与动态最优性</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><red>顺序访问定理</red>：从任意一棵伸展树出发，按中序访问所有节点，总代价为 $O(n)$。</li>
+<li class="ml-8">也就是说，顺序扫描的均摊代价是 $O(1)$。</li>
+<li class="ml-8">静态最优性：对固定的访问概率，伸展树的代价不超过最优静态树的一个常数倍。</li>
+<li class="ml-8"><red>动态最优性猜想</red>：伸展树的代价不超过任意算法（即使提前知道整个访问序列）的常数倍。至今仍未解决。</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">工程与实践</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">与其他平衡树对比</h2>
+<table>
+<thead>
+<tr>
+<th>树</th>
+<th>平衡信息</th>
+<th>单次最坏</th>
+<th>均摊</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AVL</td>
+<td>高度</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>红黑树</td>
+<td>颜色</td>
+<td>O(log n)</td>
+<td>O(log n)</td>
+</tr>
+<tr>
+<td>Treap</td>
+<td>随机优先级</td>
+<td>O(log n) 期望</td>
+<td>O(log n) 期望</td>
+</tr>
+<tr>
+<td>伸展树</td>
+<td>无</td>
+<td>O(n)</td>
+<td>O(log n)</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">伸展树的代码最短，不需要维护任何额外字段。</li>
+<li class="ml-8">代价是单次操作可能退化，换取的是均摊效率和局部性。</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">应用场景</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">具有时间局部性的缓存、索引结构。</li>
+<li class="ml-8">Windows 内核中的缓存管理是伸展树的经典应用之一。</li>
+<li class="ml-8">内存分配器、网络路由表等热点集中的场景。</li>
+<li class="ml-8">作为 link-cut tree（动态树）的基础组件。</li>
+<li class="ml-8">需要 split/join 的区间问题，例如维护序列的“文艺平衡树”。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">不适合：对单次最坏延迟敏感、需要持久化（结构每次访问都会改变）的场景。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">实现：节点与旋转</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">MAXN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100005</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">MAXN</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">MAXN</span><span class="p">],</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">MAXN</span><span class="p">],</span><span class="w"> </span><span class="n">cnt</span><span class="p">[</span><span class="n">MAXN</span><span class="p">],</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">MAXN</span><span class="p">];</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">tot</span><span class="p">;</span>
+
+<span class="kt">bool</span><span class="w"> </span><span class="nf">isRight</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">]][</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">pull</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="mi">0</span><span class="p">]]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="mi">1</span><span class="p">]]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cnt</span><span class="p">[</span><span class="n">x</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">rotate</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">y</span><span class="p">],</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isRight</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="n">d</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span><span class="w">              </span><span class="c1">// x 的内侧子树</span>
+<span class="w">    </span><span class="n">ch</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">d</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">z</span><span class="p">][</span><span class="n">isRight</span><span class="p">(</span><span class="n">y</span><span class="p">)]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">z</span><span class="p">;</span>
+<span class="w">    </span><span class="n">ch</span><span class="p">[</span><span class="n">x</span><span class="p">][</span><span class="n">d</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">y</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="w">    </span><span class="n">pull</span><span class="p">(</span><span class="n">y</span><span class="p">);</span><span class="w"> </span><span class="n">pull</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div></div></section><section><div><h2 id="splay" class="text-xl mt-2 pb-2 font-sans">实现：splay</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">splay</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">x</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fa</span><span class="p">[</span><span class="n">y</span><span class="p">];</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="n">rotate</span><span class="p">(</span><span class="n">isRight</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">isRight</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+<span class="w">        </span><span class="n">rotate</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">有祖父时先按同侧/异侧旋转一次，再把 x 旋上去。</li>
+<li class="ml-8">每次循环 x 至少上升一层，直到成为根。</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">实现：按排名查询</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">利用 <code>sz</code> 可以在伸展树上做排名、第 k 小等操作。</li>
+<li class="ml-8">找到目标后 splay 到根，保证后续访问更快。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">int</span><span class="w"> </span><span class="nf">kth</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// 返回第 k 小的值，k 从 1 开始</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">root</span><span class="p">;</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sz</span><span class="p">[</span><span class="n">ch</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="mi">0</span><span class="p">]];</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">l</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="mi">0</span><span class="p">];</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cnt</span><span class="p">[</span><span class="n">p</span><span class="p">])</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">splay</span><span class="p">(</span><span class="n">p</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">val</span><span class="p">[</span><span class="n">p</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cnt</span><span class="p">[</span><span class="n">p</span><span class="p">];</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ch</span><span class="p">[</span><span class="n">p</span><span class="p">][</span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w">                         </span><span class="c1">// k 越界</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">把 <code>sz</code> 换成区间标记并下传，就能支持区间翻转、区间加等操作。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常见坑</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">旋转后忘记 <code>pull</code>，<code>sz</code> 全部错误。</li>
+<li class="ml-8"><code>splay</code> 中先判断祖父是否存在，否则会访问空指针。</li>
+<li class="ml-8">删除根之后忘记把新根的 <code>fa</code> 置 0。</li>
+<li class="ml-8">重复键用 <code>cnt</code> 处理，避免插入相同节点。</li>
+<li class="ml-8">递归实现 splay 或遍历时，链的深度可能达到 n，导致爆栈。</li>
+<li class="ml-8">数组实现时节点编号从 1 开始，把 0 留作空指针哨兵。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">小结</h2>
+<ol>
+<li class="ml-8">伸展树不存平衡信息，靠 splay 把访问节点推到根。</li>
+<li class="ml-8">zig、zig-zig、zig-zag 三种情形，关键是顺序。</li>
+<li class="ml-8">单次最坏 $O(n)$，任意 m 次操作均摊 $O((n+m)\log n)$。</li>
+<li class="ml-8">对局部性强的访问模式非常高效，顺序访问均摊 $O(1)$。</li>
+<li class="ml-8">代码短、常数小，是很多算法竞赛与系统实现的选择。</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">练习</h2>
+<ol>
+<li class="ml-8">对链 1-2-3-4-5 依次访问 5、1、3，画出每次访问之后的树。</li>
+<li class="ml-8">证明：zig-zig 与 zig-zag 都不会改变中序遍历的结果。</li>
+<li class="ml-8">用 split/join 实现 <code>insert</code> 和 <code>erase</code>。</li>
+<li class="ml-8">在伸展树上维护区间和，并支持区间翻转。</li>
+<li class="ml-8">构造一个访问序列，使得伸展树的单次操作达到 $O(n)$。</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="伸展树 Splay Tree">1</span>
+        
+        <span class="nav-dot" data-h="1" title="为什么还需要另一种平衡树？">2</span>
+        
+        <span class="nav-dot" data-h="2" title="旋转与三种情形">3</span>
+        
+        <span class="nav-dot" data-h="3" title="基本操作">4</span>
+        
+        <span class="nav-dot" data-h="4" title="均摊分析">5</span>
+        
+        <span class="nav-dot" data-h="5" title="工程与实践">6</span>
+        
+        <span class="nav-dot" data-h="6" title="谢谢">7</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

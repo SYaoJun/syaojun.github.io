@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>GMock C++模拟框架</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="gmock-c" class="text-2xl mt-2 font-sans">GMock C++模拟框架</h1></div></div></div></section></section><section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">应用场景</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">TDD测试驱动开发</li>
+<li class="ml-8">只提供接口未提供实现</li>
+<li class="ml-8">运行成本较高</li>
+</ul></div></section><section><div><h2 id="gmock" class="text-xl mt-2 pb-2 font-sans">GMock使用流程</h2>
+<ol>
+<li class="ml-8">继承被 mock 的类，定义一个新的 Mock 类</li>
+<li class="ml-8">使用 GMock 提供的 mock 宏，用于实现 Mock 类的方法</li>
+<li class="ml-8">通过上面的 Mock 类，创建一个模拟对象</li>
+<li class="ml-8">通过 EXPECT_CALL 宏，控制模拟方法的返回值</li>
+</ol></div></section><section><div><h2 id="mock" class="text-xl mt-2 pb-2 font-sans">类的虚函数Mock</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">实际类</li>
+<li class="ml-8">Mock类</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// 返回值，函数名，参数，函数标签override/const</span>
+<span class="n">MOCK_METHOD</span><span class="p">(</span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="n">SetName</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&amp;</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="n">override</span><span class="p">));</span>
+<span class="n">MOCK_METHOD0</span><span class="p">(</span><span class="n">SetName</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="p">())</span><span class="w"> </span><span class="c1">// 0个参数</span>
+<span class="n">MOCK_METHOD1</span><span class="p">(</span><span class="n">SetName</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&amp;</span><span class="p">))</span><span class="w"> </span><span class="c1">// 1个参数</span>
+<span class="n">MOCK_METHOD2</span><span class="p">(</span><span class="n">SetName</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">))</span><span class="w"> </span><span class="c1">// 2个参数</span>
+<span class="p">...</span>
+</code></pre></div>
+
+<p class="font-serif my-1"><img alt="class relation" src="./static/img/158d7413f46c3caa.png"/></p></div></section><section><div><h2 id="mock" class="text-xl mt-2 pb-2 font-sans">类的非虚函数Mock</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">实际类</li>
+<li class="ml-8">接口类</li>
+<li class="ml-8">Mock类</li>
+<li class="ml-8">代理类</li>
+</ul>
+<blockquote>
+<p class="font-serif my-1">代理类和Mock类同时继承接口类，实际类作为代理类的成员变量。</p>
+</blockquote></div></section><section><div><h2 id="expect_call" class="text-xl mt-2 pb-2 font-sans">EXPECT_CALL()用法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">期望调用次数Times(n)</li>
+<li class="ml-8">期望返回结果Return(n)</li>
+<li class="ml-8">期望执行动作WillOnce()</li>
+<li class="ml-8">至少调用次数AtLeast(n)</li>
+<li class="ml-8">执行多个动作DoAll(action1, action2, ...)</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">MockFoo</span><span class="w"> </span><span class="n">foo</span><span class="p">;</span>
+<span class="n">EXPECT_CALL</span><span class="p">(</span><span class="n">foo</span><span class="p">,</span><span class="w"> </span><span class="n">SetName</span><span class="p">(</span><span class="s">"Mike"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">Times</span><span class="p">(</span><span class="n">AtLeast</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WillOnce</span><span class="p">(</span><span class="n">Return</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WillOnce</span><span class="p">(</span><span class="n">Return</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WillRepeatedly</span><span class="p">(</span><span class="n">Return</span><span class="p">(</span><span class="mi">200</span><span class="p">));</span>
+</code></pre></div></div></section><section><div><h2 id="action" class="text-xl mt-2 pb-2 font-sans">Action：控制被调用时的行为</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">函数指针</li>
+<li class="ml-8">lambda表达式</li>
+<li class="ml-8">类成员</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">int</span><span class="w"> </span><span class="nf">AddFunc</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">EXPECT_CALL</span><span class="p">(</span><span class="n">calc</span><span class="p">,</span><span class="w"> </span><span class="n">Add</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)).</span><span class="n">WillOnce</span><span class="p">(</span><span class="n">Invoke</span><span class="p">(</span><span class="n">AddFunc</span><span class="p">));</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AddHelper</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">Add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+<span class="n">AddHelper</span><span class="w"> </span><span class="n">helper</span><span class="p">;</span>
+<span class="n">EXPECT_CALL</span><span class="p">(</span><span class="n">calc</span><span class="p">,</span><span class="w"> </span><span class="n">Add</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">WillOnce</span><span class="p">(</span><span class="n">Invoke</span><span class="p">(</span><span class="o">&amp;</span><span class="n">helper</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">AddHelper</span><span class="o">::</span><span class="n">Add</span><span class="p">))</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">总结</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">GMock通常被用于Mock类方法，被Mock的方法通常是虚函数</li>
+<li class="ml-8">非虚函数的方法需要实现代理类和接口类</li>
+<li class="ml-8">WillOnce()用于设定预期的行为，通过实际调用去检测是否符合预期</li>
+<li class="ml-8">当B是A的成员变量时，可以MockB,检测A是否调用MockB的函数接口以及调用过几次。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>//<span class="w"> </span>运行特定测试
+ctest<span class="w"> </span>--gtest_filter<span class="o">=</span>FooTest.Bar
+//<span class="w"> </span>运行DISABLED测试
+ctest<span class="w"> </span>--gtest_also_run_disabled_tests
+</code></pre></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="GMock C++模拟框架">1</span>
+        
+        <span class="nav-dot" data-h="1" title="应用场景">2</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

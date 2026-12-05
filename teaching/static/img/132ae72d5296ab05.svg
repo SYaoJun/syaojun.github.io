@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="390" viewBox="0 0 920 390">
+  <style>
+    .edge { stroke: #4b5563; stroke-width: 2; fill: none; }
+    .node { fill: #f3f4f6; stroke: #374151; stroke-width: 2; }
+    .leaf { fill: #dbeafe; stroke: #1d4ed8; stroke-width: 2; }
+    .invalid { fill: #fee2e2; stroke: #b91c1c; stroke-width: 2; stroke-dasharray: 6 4; }
+    .letter { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 18px; font-weight: 600; fill: #111827; }
+    .bit { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 15px; font-weight: 600; fill: #6b7280; }
+    .title { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 19px; font-weight: 600; fill: #111827; }
+    .title-bad { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 19px; font-weight: 600; fill: #b91c1c; }
+    .note { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 14px; fill: #6b7280; }
+    .code { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 15px; font-weight: 600; fill: #2563eb; }
+  </style>
+
+  <text class="title" x="230" y="30" text-anchor="middle">前缀码 ✓</text>
+  <text class="note" x="230" y="52" text-anchor="middle">字符只出现在叶子上</text>
+
+  <line class="edge" x1="230" y1="75" x2="140" y2="215"/>
+  <line class="edge" x1="230" y1="75" x2="320" y2="215"/>
+  <line class="edge" x1="320" y1="215" x2="250" y2="320"/>
+  <line class="edge" x1="320" y1="215" x2="390" y2="320"/>
+
+  <circle class="node" cx="230" cy="75" r="20"/>
+  <circle class="leaf" cx="140" cy="215" r="24"/>
+  <circle class="node" cx="320" cy="215" r="20"/>
+  <circle class="leaf" cx="250" cy="320" r="24"/>
+  <circle class="leaf" cx="390" cy="320" r="24"/>
+
+  <text class="letter" x="140" y="221" text-anchor="middle">A</text>
+  <text class="letter" x="250" y="326" text-anchor="middle">B</text>
+  <text class="letter" x="390" y="326" text-anchor="middle">C</text>
+
+  <text class="bit" x="168" y="140">0</text>
+  <text class="bit" x="288" y="140">1</text>
+  <text class="bit" x="262" y="274">0</text>
+  <text class="bit" x="370" y="274">1</text>
+
+  <text class="code" x="140" y="268" text-anchor="middle">0</text>
+  <text class="code" x="250" y="373" text-anchor="middle">10</text>
+  <text class="code" x="390" y="373" text-anchor="middle">11</text>
+
+  <line x1="460" y1="20" x2="460" y2="370" stroke="#d1d5db" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <text class="title-bad" x="700" y="30" text-anchor="middle">非前缀码 ✗</text>
+  <text class="note" x="700" y="52" text-anchor="middle">A 在内部节点：0 是 01 的前缀</text>
+
+  <line class="edge" x1="700" y1="75" x2="610" y2="215"/>
+  <line class="edge" x1="700" y1="75" x2="800" y2="215"/>
+  <line class="edge" x1="610" y1="215" x2="610" y2="320"/>
+
+  <circle class="node" cx="700" cy="75" r="20"/>
+  <circle class="invalid" cx="610" cy="215" r="24"/>
+  <circle class="leaf" cx="800" cy="215" r="24"/>
+  <circle class="leaf" cx="610" cy="320" r="24"/>
+
+  <text class="letter" x="610" y="221" text-anchor="middle">A</text>
+  <text class="letter" x="800" y="221" text-anchor="middle">C</text>
+  <text class="letter" x="610" y="326" text-anchor="middle">B</text>
+
+  <text class="bit" x="640" y="140">0</text>
+  <text class="bit" x="758" y="140">1</text>
+  <text class="bit" x="625" y="274">1</text>
+
+  <text class="code" x="800" y="268" text-anchor="middle">1</text>
+  <text class="code" x="610" y="373" text-anchor="middle">01</text>
+</svg>

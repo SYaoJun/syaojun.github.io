@@ -561,6 +561,38 @@ tbody tr.current-week:hover td {
   font-size: 13px;
 }
 
+/* ---------- Teaching 领域表格 ---------- */
+.teaching-domain {
+  margin-top: 36px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.teaching-table {
+  min-width: 640px;
+}
+.teaching-table th.col-resource,
+.teaching-table td.col-resource {
+  width: 84px;
+  text-align: center;
+  white-space: nowrap;
+}
+.teaching-table th.col-date,
+.teaching-table td.col-date {
+  width: 110px;
+  white-space: nowrap;
+  color: #666;
+}
+.teaching-table .row-desc {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #777;
+}
+.teaching-table .empty-row {
+  text-align: center;
+  color: #999;
+}
+
 /* ---------- 课程目录卡片 ---------- */
 .course-catalog {
   max-width: 700px;
@@ -662,7 +694,8 @@ tbody tr.current-week:hover td {
 .profile-name-accent {
   font-style: italic;
   font-weight: 700;
-  background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #6d3bff 100%);
+  /* 暗金渐变的字色高亮：暖黑到哑光古铜 */
+  background: linear-gradient(120deg, #26231f 0%, #6b5636 55%, #a98b52 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -675,7 +708,7 @@ tbody tr.current-week:hover td {
   color: #4b5563;
 }
 .profile-highlight {
-  background: linear-gradient(180deg, transparent 60%, rgba(217, 70, 239, 0.18) 60%);
+  background: linear-gradient(180deg, transparent 62%, rgba(169, 139, 82, 0.24) 62%);
   padding: 0 2px;
   font-weight: 600;
   color: #1a1a1a;
@@ -706,10 +739,11 @@ tbody tr.current-week:hover td {
   margin: 0 0 22px;
 }
 .profile-tag {
-  padding: 4px 10px;
+  padding: 3px 9px;
   font-size: 12.5px;
-  color: #6d28d9;
-  background: #ede9fe;
+  color: #5e4b28;
+  background: #f7f3ea;
+  border: 1px solid #e8ddc6;
   border-radius: 6px;
 }
 /* 教授课程（行内链接） */
@@ -731,8 +765,8 @@ tbody tr.current-week:hover td {
   height: 320px;
   border-radius: 24px;
   overflow: hidden;
-  background: #e0e7ff;
-  box-shadow: 0 20px 50px -12px rgba(109, 59, 255, 0.25);
+  background: #efe9dd;
+  box-shadow: 0 20px 50px -12px rgba(58, 48, 30, 0.28);
   animation: photo-float 5s ease-in-out infinite;
 }
 .profile-photo img {
@@ -832,10 +866,11 @@ li {
 /* ---------- 联系卡片：公众号 + Bilibili ---------- */
 .contact-cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 20px;
   margin-top: 16px;
   padding-top: 24px;
+  max-width: 720px;
 }
 .contact-card {
   display: flex;
@@ -852,8 +887,8 @@ li {
 }
 .contact-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px -8px rgba(109, 59, 255, 0.18);
-  border-color: rgba(109, 59, 255, 0.3);
+  box-shadow: 0 10px 24px -8px rgba(58, 48, 30, 0.16);
+  border-color: rgba(107, 86, 54, 0.3);
 }
 .contact-card-link:hover { text-decoration: none; }
 
@@ -871,11 +906,25 @@ li {
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d3bff 100%);
+  background: linear-gradient(135deg, #3f3a33 0%, #6b5636 100%);
   border-radius: 50%;
-  box-shadow: 0 4px 10px -2px rgba(109, 59, 255, 0.35);
+  box-shadow: 0 4px 10px -2px rgba(58, 48, 30, 0.28);
 }
 .contact-icon svg { width: 28px; height: 28px; fill: currentColor; }
+
+/* 平台品牌色 */
+.contact-icon-wechat {
+  background: #07c160;
+  box-shadow: 0 4px 10px -2px rgba(7, 193, 96, 0.35);
+}
+.contact-icon-bili {
+  background: #00a1d6;
+  box-shadow: 0 4px 10px -2px rgba(0, 161, 214, 0.35);
+}
+.contact-icon-youtube {
+  background: #ff0000;
+  box-shadow: 0 4px 10px -2px rgba(255, 0, 0, 0.3);
+}
 
 .contact-info { min-width: 0; }
 .contact-title {
@@ -1075,4 +1124,21 @@ li {
   .blog-date {
     min-width: auto;
   }
+}
+
+/* ---------- Teaching 页面 ---------- */
+.page-intro {
+  color: #444;
+  font-size: 16px;
+}
+.course-head h3 a {
+  color: inherit;
+}
+.course-head h3 a:hover {
+  color: var(--link-color);
+  text-decoration: none;
+}
+.muted-hint {
+  color: #666;
+  font-size: 14px;
 }
