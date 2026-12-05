@@ -5,14 +5,13 @@
     </button>
     <nav class="header-nav">
       <a class="header-nav-link{% if page.url == '/' %} active{% endif %}" href="{{ '/' | relative_url }}">Home</a>
-      {% comment %} Courses / Blog 暂时隐藏，恢复时取消此注释 {% endcomment %}
+      {% comment %} Courses 暂时隐藏，恢复时取消此注释 {% endcomment %}
       {% comment %}
       <a class="header-nav-link{% if page.url == '/lectures.html' or page.url contains '/lectures-' or page.url contains '/csse2310' %} active{% endif %}" href="{{ '/lectures.html' | relative_url }}">Courses</a>
       {% endcomment %}
       <a class="header-nav-link{% if page.url == '/teaching.html' or page.url contains '/teaching/' %} active{% endif %}" href="{{ '/teaching.html' | relative_url }}">Teaching</a>
-      {% comment %}
-      <a class="header-nav-link{% if page.url == '/blogs.html' or page.url contains '/2026/' %} active{% endif %}" href="{{ '/blogs.html' | relative_url }}">Blog</a>
-      {% endcomment %}
+      <a class="header-nav-link{% if page.url == '/category.html' %} active{% endif %}" href="{{ '/category.html' | relative_url }}">Category</a>
+      <a class="header-nav-link{% if page.url == '/blogs.html' or page.layout == 'post' %} active{% endif %}" href="{{ '/blogs.html' | relative_url }}">Blog</a>
     </nav>
   </div>
 </header>

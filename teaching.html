@@ -1,14 +1,14 @@
 ---
 layout: page
 title: Teaching
-description: Course videos, slides, and PDFs organized by domain.
+description: Course videos, slides, and PDFs, newest first.
 lang: en
 skip_link: Skip to main content
 ---
 
 <h1>Teaching</h1>
 <p class="page-intro">
-  Course videos, slides, and PDFs, organized by domain.
+  Course videos, slides, and PDFs, newest first.
 </p>
 
 <div class="info">
@@ -17,53 +17,70 @@ skip_link: Skip to main content
   <a href="https://www.youtube.com/@wbsjr" target="_blank" rel="noopener">YouTube</a>
 </div>
 
-{% for section in site.data.slides %}
-{% assign items = section.items | default: empty %}
-<h2 id="{{ section.domain | slugify }}" class="teaching-domain">{{ section.domain }}</h2>
+{% comment %}
+  先按有无 date 拆成两组，再对 dated 按 date 倒序；Liquid 的 sort 会把空值
+  当成最大值，混在一起排会把无日期的条目顶到最前面。undated 保持
+  slides.yml 里的原始顺序，追加在末尾。
+{% endcomment %}
+{% assign dated = "" | split: "" %}
+{% assign undated = "" | split: "" %}
+{% for item in site.data.slides %}
+  {% assign stamp = item.date | default: "" | strip %}
+  {% if stamp == "" %}
+    {% assign undated = undated | push: item %}
+  {% else %}
+    {% assign dated = dated | push: item %}
+  {% endif %}
+{% endfor %}
+{% assign timeline = dated | sort: "date" | reverse | concat: undated %}
+
+{% if undated.size > 0 and dated.size > 0 %}
+<p class="muted-hint">Entries without a date are listed last.</p>
+{% endif %}
+
 <div class="table-scroll">
-  <table class="teaching-table">
+  <table class="teaching-table timeline-table">
     <thead>
       <tr>
         <th scope="col">Title</th>
+        <th scope="col" class="col-tag">Tag</th>
         <th scope="col" class="col-resource">Slides</th>
         <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">PDF</th>
+        <th scope="col" class="col-resource">Blog</th>
         <th scope="col" class="col-date">Date</th>
       </tr>
     </thead>
     <tbody>
-      {% if items.size > 0 %}
-        {% for item in items %}
-        {% assign slides = item.slides | default: "" | strip %}
-        {% assign video = item.video | default: "" | strip %}
-        {% assign pdf = item.pdf | default: "" | strip %}
-        <tr>
-          <td>
-            {% if slides != "" %}
-            <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
-            {% else %}
-            {{ item.title | escape }}
-            {% endif %}
-            {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
-          </td>
-          <td class="col-resource">
-            {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
-          </td>
-          <td class="col-resource">
-            {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
-          </td>
-          <td class="col-resource">
-            {% if pdf != "" %}<a href="{{ pdf }}" target="_blank" rel="noopener">PDF</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
-          </td>
-          <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      {% else %}
-        <tr>
-          <td colspan="5" class="empty-row">No content yet.</td>
-        </tr>
+      {% for item in timeline %}
+      {% assign slides = item.slides | default: "" | strip %}
+      {% assign video = item.video | default: "" | strip %}
+      {% assign blog = item.blog | default: "" | strip %}
+      <tr>
+        <td>
+          {{ item.title | escape }}
+          {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
+        </td>
+        <td class="col-tag">
+          {% if item.domain %}<span class="row-tag">{{ item.domain | escape }}</span>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-resource">
+          {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-resource">
+          {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-resource">
+          {% if blog != "" %}<a href="{{ blog | relative_url }}">Blog</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+
+      {% if timeline.size == 0 %}
+      <tr>
+        <td colspan="6" class="empty-row">No content yet.</td>
+      </tr>
       {% endif %}
     </tbody>
   </table>
 </div>
-{% endfor %}

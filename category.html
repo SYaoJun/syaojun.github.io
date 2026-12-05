@@ -1,0 +1,75 @@
+---
+layout: page
+title: Category
+description: Course videos, slides, and PDFs organized by domain.
+lang: en
+skip_link: Skip to main content
+---
+
+<h1>Category</h1>
+<p class="page-intro">
+  Course videos, slides, and PDFs, organized by domain. For the latest
+  uploads, see <a href="{{ '/teaching.html' | relative_url }}">Teaching</a>.
+</p>
+
+<div class="info">
+  &#x1F517; Channels:
+  <a href="https://space.bilibili.com/30639161" target="_blank" rel="noopener">Bilibili</a> &middot;
+  <a href="https://www.youtube.com/@wbsjr" target="_blank" rel="noopener">YouTube</a>
+</div>
+
+{% comment %}
+  slides.yml 自下而上是一张扁平表，这里用 group_by 按 domain 还原成分组视图；
+  分组顺序沿用各领域首次出现的顺序。
+{% endcomment %}
+{% assign groups = site.data.slides | group_by: "domain" %}
+{% for group in groups %}
+{% assign items = group.items %}
+<h2 id="{{ group.name | slugify }}" class="teaching-domain">{{ group.name }}</h2>
+<div class="table-scroll">
+  <table class="teaching-table">
+    <thead>
+      <tr>
+        <th scope="col">Title</th>
+        <th scope="col" class="col-resource">Slides</th>
+        <th scope="col" class="col-resource">Video</th>
+        <th scope="col" class="col-resource">Blog</th>
+        <th scope="col" class="col-date">Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if items.size > 0 %}
+        {% for item in items %}
+        {% assign slides = item.slides | default: "" | strip %}
+        {% assign video = item.video | default: "" | strip %}
+        {% assign blog = item.blog | default: "" | strip %}
+        <tr>
+          <td>
+            {% if slides != "" %}
+            <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
+            {% else %}
+            {{ item.title | escape }}
+            {% endif %}
+            {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-resource">
+            {% if blog != "" %}<a href="{{ blog | relative_url }}">Blog</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="5" class="empty-row">No content yet.</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}

@@ -569,7 +569,12 @@ tbody tr.current-week:hover td {
   overflow-x: auto;
 }
 .teaching-table {
-  min-width: 640px;
+  min-width: 800px;
+}
+.teaching-table th.col-tag,
+.teaching-table td.col-tag {
+  width: 180px;
+  white-space: nowrap;
 }
 .teaching-table th.col-resource,
 .teaching-table td.col-resource {
@@ -591,6 +596,23 @@ tbody tr.current-week:hover td {
 .teaching-table .empty-row {
   text-align: center;
   color: #999;
+}
+
+/* 时间线：Tag 列（所属领域） */
+.timeline-table .row-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tag-text);
+  background: var(--tag-bg);
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.timeline-table td.col-date {
+  color: #333;
+  font-family: var(--mono-stack);
+  font-size: 14px;
 }
 
 /* ---------- 课程目录卡片 ---------- */
@@ -862,6 +884,20 @@ li {
   }
 }
 
+@media (max-width: 560px) {
+  .site-header .header-inner {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .header-nav {
+    gap: 2px;
+  }
+  .header-nav-link {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+
 
 /* ---------- 联系卡片：公众号 + Bilibili ---------- */
 .contact-cards {
@@ -1114,6 +1150,47 @@ li {
 .blog-post-content li {
   margin: 6px 0;
   line-height: 1.7;
+}
+.blog-post-content h4 {
+  font-size: 16px;
+  margin: 20px 0 6px;
+}
+.blog-post-content h5 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+  color: #444;
+}
+.blog-post-content img {
+  max-width: 100%;
+  height: auto;
+  margin: 16px auto;
+}
+.blog-post-content blockquote {
+  margin: 16px 0;
+  padding: 4px 16px;
+  border-left: 3px solid var(--border-color);
+  color: #555;
+}
+
+/* ---------- 视频文字版（Teaching notes） ---------- */
+.note-source {
+  margin: 24px 0 28px;
+  padding: 12px 16px;
+  background: var(--table-stripe);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  color: #555;
+}
+.note-slide {
+  margin: 0 0 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--border-color);
+}
+.note-slide:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 @media (max-width: 760px) {

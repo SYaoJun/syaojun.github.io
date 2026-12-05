@@ -9,3 +9,6 @@ vendor/bundle/
 # Python 缓存
 __pycache__/
 *.pyc
+
+# 临时抓取数据（含 B 站 cookie）
+.bili_tmp/

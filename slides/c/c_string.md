@@ -6,11 +6,11 @@ author:
 departments:
   - name: 知识星球：趣用编程
     url: https://www.nju.edu.cn/main.htm,
-    img: ../img/tom.jpg
+    img: ../db/img_mvcc/tom.jpg
 
   - name: B站：我不是匠人
     url: https://cs.nju.edu.cn/main.htm,
-    img: ../img/head.jpg
+    img: ../db/img_mvcc/head.jpg
 +++++
 
 
@@ -32,7 +32,7 @@ departments:
 - <red>长度</red>: 计算字符串的长度需要遍历整个字符串。
 - <red>结束标识符</red>: 用`\0`表示字符串的结束。
 <hr>
-<img style="margin: 0 auto;" src="../img/cstring.svg" width="500px" height="500px">
+<img style="margin: 0 auto;" src="../db/img_mvcc/cstring.svg" width="500px" height="500px">
 
 --
 
@@ -51,7 +51,7 @@ departments:
 - ptr 字符串指针
 
 <hr>
-<img style="margin: 0 auto;" src="../img/stdstring.svg" width="800px" height="500px">
+<img style="margin: 0 auto;" src="../db/img_mvcc/stdstring.svg" width="800px" height="500px">
 
 ----
 
@@ -61,7 +61,7 @@ departments:
 - 省去了每次访问字符串时分配缓冲区和指针解引用的开销。
 
 <hr>
-<img style="margin: 0 auto;" src="../img/stdstring_short.png" width="500px" height="500px">
+<img style="margin: 0 auto;" src="../db/img_mvcc/stdstring_short.png" width="500px" height="500px">
 
 ---
 
@@ -109,7 +109,7 @@ union {
 - 小于等于12个字符。
 - 直接读取，没有指针解引用。
 
-<img style="margin: 0 auto;" src="../img/shortstring.svg" width="900px" height="700px">
+<img style="margin: 0 auto;" src="../db/img_mvcc/shortstring.svg" width="900px" height="700px">
 
 
 ----
@@ -120,7 +120,7 @@ union {
 3. 指针: 62位，指向字符串本身。
 4. 存储类型: 2位，persistent, transient, temporary。
 
-<img style="margin: 0 auto;" src="../img/longstring.svg" width="900px" height="700px">
+<img style="margin: 0 auto;" src="../db/img_mvcc/longstring.svg" width="900px" height="700px">
 
 ---
 

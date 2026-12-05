@@ -24,7 +24,7 @@ bundle exec jekyll serve --livereload
 ├── _data/
 │   ├── semesters.yml    # 学期元数据（侧边栏与课程卡片自动生成）
 │   ├── lectures.yml     # 各学期讲座列表
-│   └── slides.yml       # Teaching 领域表格（标题 / Slides / Video / PDF / 时间）
+│   └── slides.yml       # Teaching 条目表（标题 / 领域 / Slides / Video / PDF / 时间）
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
 ├── slides/              # Teaching 的 Markdown 源文件（按主题分目录，不参与 Jekyll 构建）
 ├── teaching/            # 编译生成的 slides 页面与共享静态资源
@@ -33,7 +33,8 @@ bundle exec jekyll serve --livereload
 ├── index.html           # 主页
 ├── about.html           # 关于课程 / FAQ
 ├── lectures.html        # 讲座与视频总览
-└── teaching.html        # Teaching 总览
+├── teaching.html        # Teaching 时间线（按时间倒序）
+└── category.html        # Teaching 目录（按领域分组）
 ```
 
 ## 维护指南
@@ -79,7 +80,7 @@ bundle exec jekyll serve --livereload
 uv run --with-requirements tools/requirements.txt python tools/import_feynman.py
 ```
 
-脚本从本地 feynman 仓库（默认 `/Users/yaojun/feynman`，可用 `--feynman-root` 覆盖）拷贝 `SELECTION` 中列出的 Markdown 及其引用图片到 `slides/<topic>/`，为每份课件写入 `title` front matter，并重新生成 `_data/slides.yml`。新增或调整课件时修改脚本顶部的 `SELECTION` / `TITLE_OVERRIDES` 后重跑即可。
+脚本从本地 feynman 仓库（默认 `/Users/yaojun/feynman`，可用 `--feynman-root` 覆盖）拷贝 `SELECTION` 中列出的 Markdown 及其引用图片到 `slides/<topic>/`，为每份课件写入 `title` front matter，并重新生成 `_data/slides.yml`（扁平条目表，每条带 `domain`）。新增或调整课件时修改脚本顶部的 `SELECTION` / `TITLE_OVERRIDES` 后重跑即可。
 
 **新增 / 更新 Teaching Slides**：
 
@@ -111,17 +112,30 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
    uv run --with-requirements tools/requirements.txt python tools/build_slides.py slides/db/mvcc.md
    ```
    输出为 `teaching/<topic>-<deck>.html`（顶层文件输出为 `teaching/<deck>.html`），Reveal / KaTeX 等共享资源位于 `teaching/static/`。全量编译会自动清理不再对应任何 Markdown 的旧页面与未引用图片。
-3. 在 `_data/slides.yml` 对应领域的 `items` 中登记一行（导入脚本会自动完成）：
+3. 在 `_data/slides.yml` 追加一条记录（导入脚本会自动完成）：
    ```yaml
-   - domain: Database Systems
-     items:
-       - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
-         slides: /teaching/cmu-15445-lec01.html
-         video: https://www.bilibili.com/video/BV...
-         pdf: https://example.com/slides.pdf
-         date: "2022 Fall"
+   - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
+     domain: Database Systems
+     slides: /teaching/db-cmu-15445-lec01.html
+     video: https://www.bilibili.com/video/BV...
+     blog: /2026/10/09/git-submodule-guide.html
+     date: "2022-08-30"
    ```
-   `video` / `pdf` / `date` 留空时表格中显示为横线；新增领域时在文件末尾追加一个带 `domain`、`items` 的条目即可。
+   `slides.yml` 是一张扁平表：`domain` 决定 `/category.html` 里的分组，`date` 决定 `/teaching.html` 的倒序位置。
+   `date` 建议写 `YYYY-MM-DD`（按字符串排序），也可以写 `2022 Fall` 这类标签；留空时详情列显示横线，并排在时间线末尾。
+   `video` / `blog` 留空时同样显示为横线。
+
+**生成视频文字版（Blog）**：
+
+`video` 非空的条目可以生成逐页文字版文章：
+
+```bash
+uv run --with-requirements tools/requirements.txt python tools/build_notes.py
+# 只查看将生成哪些文件
+uv run --with-requirements tools/requirements.txt python tools/build_notes.py --dry-run
+```
+
+脚本读取 `_data/slides.yml`，把对应 `slides/<topic>/<deck>.md` 按幻灯片顺序展开为文章，写入 `_posts/<视频发布日期>-<slug>.md`（同时出现在 `/blogs.html`），并把文章地址回填到该条目的 `blog` 字段；图片复用 `teaching/static/img/`，无需额外拷贝。新增或调整视频后重跑即可。
 
 > `slides/` 与 `tools/` 已在 `_config.yml` 中排除，不会进入站点；`teaching/` 下的 HTML 与 static 是构建产物，需要一并提交，GitHub Pages 才能直接访问。
 
