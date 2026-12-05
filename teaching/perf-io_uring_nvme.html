@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>io_uring 与 NVMe：什么场景才能吃满硬件</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="io_uring-nvme" class="text-2xl mt-2 font-sans">io_uring 与 NVMe</h1>
+<h1 id="_1" class="text-2xl mt-2 font-sans">什么场景才能真正吃满硬件？</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">一个反直觉的结论</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">同一块盘，两种引擎，结果相反</h2>
+<p class="font-serif my-1">4K 随机读，队列深度 QD=1：</p>
+<table>
+<thead>
+<tr>
+<th>引擎</th>
+<th>IOPS</th>
+<th>p99 延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同步 pread</td>
+<td>基准</td>
+<td>最低</td>
+</tr>
+<tr>
+<td>io_uring</td>
+<td>略低</td>
+<td>略高</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">队列深度 QD=32：</p>
+<table>
+<thead>
+<tr>
+<th>引擎</th>
+<th>IOPS</th>
+<th>p99 延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同步 pread（多线程）</td>
+<td>受线程数限制</td>
+<td>抖动大</td>
+</tr>
+<tr>
+<td>io_uring</td>
+<td><red>数倍提升</red></td>
+<td>更稳定</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">io_uring 不是“更快的 IO”，是<red>“更省成本的批量提交”</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="nvme" class="text-2xl mt-2 font-sans">NVMe 的硬件特性</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">队列模型</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">最多 65535 个队列对（Queue Pair）。</li>
+<li class="ml-8">每个队列深度最大 65536 条命令。</li>
+<li class="ml-8">提交队列 SQ、完成队列 CQ 通过 doorbell 寄存器通知。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这意味着硬件天生支持<red>极深的并发</red>，问题是软件能不能喂饱它。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">延迟量级</h2>
+<table>
+<thead>
+<tr>
+<th>设备类型</th>
+<th>随机读延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>企业级 NVMe</td>
+<td>3 ~ 10 μs</td>
+</tr>
+<tr>
+<td>消费级 NVMe</td>
+<td>20 ~ 100 μs</td>
+</tr>
+<tr>
+<td>SATA SSD</td>
+<td>100 ~ 500 μs</td>
+</tr>
+<tr>
+<td>机械盘</td>
+<td>5 ~ 10 ms</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">单次 IO 只要几微秒，<red>一次系统调用就可能比 IO 本身还贵</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">并行单元与写放大</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">闪存内部按 channel / chip / die / plane 并行。</li>
+<li class="ml-8">写入必须先擦除，垃圾回收（GC）会产生额外写。</li>
+<li class="ml-8">预留空间（OP）越多，GC 越从容，稳态写性能越好。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这解释了一个现象：<red>顺序写跑分很高，稳态随机写会掉到几分之一</red>。</p></div></div></section><section><div><h2 id="4k-vs-128k" class="text-xl mt-2 pb-2 font-sans">4K 随机 vs 128K 顺序</h2>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>瓶颈</th>
+<th>优化方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4K 随机</td>
+<td>IOPS、队列深度</td>
+<td>提高并发、减少 syscall</td>
+</tr>
+<tr>
+<td>128K 顺序</td>
+<td>带宽</td>
+<td>大块传输、减少拷贝</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">所以“要不要上 io_uring”，先看你的负载属于哪一类。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="io" class="text-2xl mt-2 font-sans">传统 IO 路径的瓶颈</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一次同步读发生了什么</h2>
+<ol>
+<li class="ml-8">用户态陷入内核（syscall）。</li>
+<li class="ml-8">内核检查 page cache，未命中则构造块层请求。</li>
+<li class="ml-8">驱动把命令写入 SQ，敲 doorbell。</li>
+<li class="ml-8">进程睡眠等待完成。</li>
+<li class="ml-8">中断唤醒，数据拷贝回用户态。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一次 IO 至少两次上下文切换，加上一次数据拷贝。</p></div></div></section><section><div><h2 id="o_direct" class="text-xl mt-2 pb-2 font-sans">O_DIRECT 解决了什么</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">绕过 page cache，避免双份内存和拷贝。</li>
+<li class="ml-8">但仍然是<red>一次 syscall 一次 IO</red>，无法批量提交。</li>
+</ul></div></section><section><div><h2 id="libaio" class="text-xl mt-2 pb-2 font-sans">libaio 的局限</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">只支持 O_DIRECT，带缓冲的 IO 会退化为同步。</li>
+<li class="ml-8"><code>io_submit</code> 仍是系统调用，完成通知依赖轮询或 eventfd。</li>
+<li class="ml-8">接口难用，错误处理复杂。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这就是 io_uring 出现的直接原因。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="io_uring" class="text-2xl mt-2 font-sans">io_uring 的机制</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">共享内存的双环</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">SQ 和 CQ 通过 <code>mmap</code> 映射到用户态。</li>
+<li class="ml-8">用户态直接写 SQE，不需要每次 syscall。</li>
+<li class="ml-8">内核把完成结果写回 CQE，用户态直接读。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">极端情况下（SQPOLL），提交完全不需要系统调用。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四个关键能力</h2>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>批量提交</td>
+<td>一次 <code>io_uring_submit</code> 提交多条命令</td>
+</tr>
+<tr>
+<td>注册缓冲区</td>
+<td>避免每次 IO 做页面锁定</td>
+</tr>
+<tr>
+<td>注册文件</td>
+<td>减少 fd 查找开销</td>
+</tr>
+<tr>
+<td>链式操作</td>
+<td>多条命令按顺序执行，如写 + fsync</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">最小示例</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;liburing.h&gt;</span>
+
+<span class="n">io_uring</span><span class="w"> </span><span class="n">ring</span><span class="p">;</span>
+<span class="n">io_uring_queue_init</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">io_uring_sqe</span><span class="w"> </span><span class="o">*</span><span class="n">sqe</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_uring_get_sqe</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">);</span>
+<span class="n">io_uring_prep_read</span><span class="p">(</span><span class="n">sqe</span><span class="p">,</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">4096</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">);</span>
+<span class="n">io_uring_submit</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">);</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">io_uring_cqe</span><span class="w"> </span><span class="o">*</span><span class="n">cqe</span><span class="p">;</span>
+<span class="n">io_uring_wait_cqe</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cqe</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">ret</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cqe</span><span class="o">-&gt;</span><span class="n">res</span><span class="p">;</span>
+<span class="n">io_uring_cqe_seen</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="n">cqe</span><span class="p">);</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这是“能用”；要“吃满”，还得加上注册缓冲区和批量提交。</p></div></div></section><section><div><h2 id="sqpoll" class="text-xl mt-2 pb-2 font-sans">SQPOLL 模式</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">io_uring_queue_init</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ring</span><span class="p">,</span><span class="w"> </span><span class="n">IORING_SETUP_SQPOLL</span><span class="p">);</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">内核线程持续轮询 SQ，用户态写入即被处理。</li>
+<li class="ml-8">省掉 <code>io_uring_enter</code> 的开销。</li>
+<li class="ml-8">代价：一个核被占住，且需要相应权限。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>只有 IO 足够密集时，轮询才划算。</red>低频场景用 SQPOLL 是浪费。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">四种能发挥硬件特性的场景</h1></div></div></div></section><section><div><h2 id="qd" class="text-xl mt-2 pb-2 font-sans">场景一：高 QD 随机读</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">数据库索引查找、KV 点查。</li>
+<li class="ml-8">特征：单次 4K~16K，QD 需要 32 以上。</li>
+<li class="ml-8">io_uring 优势最大：批量提交 + 深队列。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">判断标准：<red>你的线程数 × 每线程并发是否已经打满设备 IOPS</red>。</p></div></div></section><section><div><h2 id="wal-fsync" class="text-xl mt-2 pb-2 font-sans">场景二：WAL 批量写 + fsync</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// 写日志 + 刷盘，链式提交</span>
+<span class="n">sqe1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_uring_get_sqe</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">);</span>
+<span class="n">io_uring_prep_write</span><span class="p">(</span><span class="n">sqe1</span><span class="p">,</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">off</span><span class="p">);</span>
+<span class="n">sqe2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_uring_get_sqe</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ring</span><span class="p">);</span>
+<span class="n">io_uring_prep_fsync</span><span class="p">(</span><span class="n">sqe2</span><span class="p">,</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">IORING_FSYNC_DATASYNC</span><span class="p">);</span>
+<span class="n">sqe1</span><span class="o">-&gt;</span><span class="n">flags</span><span class="w"> </span><span class="o">|=</span><span class="w"> </span><span class="n">IOSQE_IO_LINK</span><span class="p">;</span><span class="w">   </span><span class="c1">// 顺序执行</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">把“写 + fsync”合并成一次提交，减少往返，是 WAL 场景的常见优化。</p></div></div></section><section><div><h2 id="ring" class="text-xl mt-2 pb-2 font-sans">场景三：每核一个 ring</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">每个工作线程独立 ring，避免共享 SQ 的竞争。</li>
+<li class="ml-8">配合 <code>IORING_SETUP_SQ_AFF</code> 绑定核。</li>
+<li class="ml-8">适合多核网关、代理、存储服务。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">注意：多个 ring 共享同一块设备时，设备侧仍然是统一调度的，<red>ring 隔离不等于 IO 隔离</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">场景四：网络多路复用</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>IORING_OP_ACCEPT</code> 的 multishot 模式，一次提交持续接受连接。</li>
+<li class="ml-8"><code>IORING_OP_RECV</code> 的 multishot，持续收包。</li>
+<li class="ml-8">适合高连接数的服务端。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这把“事件循环”从 epoll 的“通知 + 再 read”变成“直接投递读请求”。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">反面场景：别硬上</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>为什么不适合</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QD=1 的低延迟单次 IO</td>
+<td>提交开销占比高</td>
+</tr>
+<tr>
+<td>顺序大块读且命中 page cache</td>
+<td>内核路径已经足够快</td>
+</tr>
+<tr>
+<td>元数据密集（大量 open/stat）</td>
+<td>提升有限，复杂度高</td>
+</tr>
+<tr>
+<td>内核版本过旧</td>
+<td>功能和稳定性都不完整</td>
+</tr>
+</tbody>
+</table></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">怎么测：用数据说话</h1></div></div></div></section><section><div><h2 id="fio" class="text-xl mt-2 pb-2 font-sans">fio 对比三种引擎</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># io_uring</span>
+fio<span class="w"> </span>--name<span class="o">=</span>randread<span class="w"> </span>--ioengine<span class="o">=</span>io_uring<span class="w"> </span>--iodepth<span class="o">=</span><span class="m">32</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--bs<span class="o">=</span>4k<span class="w"> </span>--rw<span class="o">=</span>randread<span class="w"> </span>--direct<span class="o">=</span><span class="m">1</span><span class="w"> </span>--filename<span class="o">=</span>/dev/nvme0n1<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--runtime<span class="o">=</span><span class="m">60</span><span class="w"> </span>--time_based
+
+<span class="c1"># libaio</span>
+fio<span class="w"> </span>--name<span class="o">=</span>randread<span class="w"> </span>--ioengine<span class="o">=</span>libaio<span class="w"> </span>--iodepth<span class="o">=</span><span class="m">32</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--bs<span class="o">=</span>4k<span class="w"> </span>--rw<span class="o">=</span>randread<span class="w"> </span>--direct<span class="o">=</span><span class="m">1</span><span class="w"> </span>--filename<span class="o">=</span>/dev/nvme0n1
+
+<span class="c1"># 同步</span>
+fio<span class="w"> </span>--name<span class="o">=</span>randread<span class="w"> </span>--ioengine<span class="o">=</span>psync<span class="w"> </span>--iodepth<span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--bs<span class="o">=</span>4k<span class="w"> </span>--rw<span class="o">=</span>randread<span class="w"> </span>--direct<span class="o">=</span><span class="m">1</span><span class="w"> </span>--filename<span class="o">=</span>/dev/nvme0n1
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一定要扫 QD：1、8、32、128、256，才能看出拐点。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">看哪些指标</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IOPS</td>
+<td>吞吐能力</td>
+</tr>
+<tr>
+<td>p50 / p99 / p999 延迟</td>
+<td>尾延迟是否可控</td>
+</tr>
+<tr>
+<td>CPU per IO</td>
+<td>每次 IO 消耗多少 CPU</td>
+</tr>
+<tr>
+<td>上下文切换次数</td>
+<td><code>vmstat -w</code>、<code>pidstat -w</code></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">io_uring 的收益常常体现在<red>CPU per IO 下降</red>，而不只是 IOPS 上升。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个容易踩的坑</h2>
+<ol>
+<li class="ml-8"><strong>忘了注册缓冲区</strong>：每次 IO 都做页面锁定，收益大打折扣。</li>
+<li class="ml-8"><strong>测了文件系统却没开 O_DIRECT</strong>：page cache 把差异掩盖了。</li>
+<li class="ml-8"><strong>只看平均值</strong>：尾延迟才是线上体验。</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四句话</h2>
+<ol>
+<li class="ml-8">NVMe 的硬件能力是“深队列 + 高并发”，软件要能批量喂给它。</li>
+<li class="ml-8">io_uring 的本质是<red>共享内存提交 + 批量完成</red>，省的是 syscall 和拷贝。</li>
+<li class="ml-8">它在高 QD 随机 IO、批量写刷盘、多核网络服务里收益最大。</li>
+<li class="ml-8">QD=1、顺序大块、元数据密集的场景，投入产出比很低。</li>
+</ol><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">下一节：把 io_uring 接进存储引擎，还要处理完成顺序、错误恢复和优雅退出。</p>
+</blockquote></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1>
+<ol>
+<li class="ml-8">用 fio 扫 QD=1/8/32/128，画出同步、libaio、io_uring 的 IOPS 曲线。</li>
+<li class="ml-8">写一个程序，用 io_uring 链式提交“写 4K + fsync”，对比分开提交的吞吐。</li>
+<li class="ml-8">注册缓冲区前后，CPU per IO 差多少？设计实验测量。</li>
+<li class="ml-8">为什么 SQPOLL 在低频场景反而更慢？</li>
+<li class="ml-8">多 ring 绑定不同核，为什么不一定能提高设备总吞吐？</li>
+</ol></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="io_uring 与 NVMe">1</span>
+        
+        <span class="nav-dot" data-h="1" title="一个反直觉的结论">2</span>
+        
+        <span class="nav-dot" data-h="2" title="NVMe 的硬件特性">3</span>
+        
+        <span class="nav-dot" data-h="3" title="传统 IO 路径的瓶颈">4</span>
+        
+        <span class="nav-dot" data-h="4" title="io_uring 的机制">5</span>
+        
+        <span class="nav-dot" data-h="5" title="四种能发挥硬件特性的场景">6</span>
+        
+        <span class="nav-dot" data-h="6" title="怎么测：用数据说话">7</span>
+        
+        <span class="nav-dot" data-h="7" title="小结">8</span>
+        
+        <span class="nav-dot" data-h="8" title="练习">9</span>
+        
+        <span class="nav-dot" data-h="9" title="谢谢">10</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

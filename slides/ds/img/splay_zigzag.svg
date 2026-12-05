@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="470" viewBox="0 0 980 470">
+  <style>
+    .edge { stroke: #4b5563; stroke-width: 2; fill: none; }
+    .node { fill: #f3f4f6; stroke: #374151; stroke-width: 2; }
+    .hot { fill: #ffedd5; stroke: #ea580c; stroke-width: 3; }
+    .letter { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 18px; font-weight: 600; fill: #111827; }
+    .title { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 18px; font-weight: 600; fill: #374151; }
+    .caption { font-family: 'Lato','Helvetica Neue',Arial,sans-serif; font-size: 15px; fill: #6b7280; }
+  </style>
+
+  <text class="title" x="250" y="30" text-anchor="middle">旋转前：x 与 p 异侧</text>
+  <text class="title" x="760" y="30" text-anchor="middle">旋转后</text>
+
+  <line class="edge" x1="260" y1="70" x2="150" y2="180"/>
+  <line class="edge" x1="260" y1="70" x2="370" y2="180"/>
+  <line class="edge" x1="150" y1="180" x2="60" y2="290"/>
+  <line class="edge" x1="150" y1="180" x2="250" y2="290"/>
+  <line class="edge" x1="250" y1="290" x2="170" y2="400"/>
+  <line class="edge" x1="250" y1="290" x2="330" y2="400"/>
+
+  <line class="edge" x1="700" y1="70" x2="600" y2="180"/>
+  <line class="edge" x1="700" y1="70" x2="810" y2="180"/>
+  <line class="edge" x1="600" y1="180" x2="520" y2="290"/>
+  <line class="edge" x1="600" y1="180" x2="660" y2="290"/>
+  <line class="edge" x1="810" y1="180" x2="760" y2="290"/>
+  <line class="edge" x1="810" y1="180" x2="880" y2="290"/>
+
+  <circle class="node" cx="260" cy="70" r="26"/>
+  <circle class="node" cx="150" cy="180" r="26"/>
+  <circle class="node" cx="370" cy="180" r="26"/>
+  <circle class="node" cx="60" cy="290" r="26"/>
+  <circle class="hot" cx="250" cy="290" r="26"/>
+  <circle class="node" cx="170" cy="400" r="26"/>
+  <circle class="node" cx="330" cy="400" r="26"/>
+
+  <circle class="hot" cx="700" cy="70" r="26"/>
+  <circle class="node" cx="600" cy="180" r="26"/>
+  <circle class="node" cx="810" cy="180" r="26"/>
+  <circle class="node" cx="520" cy="290" r="26"/>
+  <circle class="node" cx="660" cy="290" r="26"/>
+  <circle class="node" cx="760" cy="290" r="26"/>
+  <circle class="node" cx="880" cy="290" r="26"/>
+
+  <text class="letter" x="260" y="76" text-anchor="middle">g</text>
+  <text class="letter" x="150" y="186" text-anchor="middle">p</text>
+  <text class="letter" x="370" y="186" text-anchor="middle">D</text>
+  <text class="letter" x="60" y="296" text-anchor="middle">A</text>
+  <text class="letter" x="250" y="296" text-anchor="middle">x</text>
+  <text class="letter" x="170" y="406" text-anchor="middle">B</text>
+  <text class="letter" x="330" y="406" text-anchor="middle">C</text>
+
+  <text class="letter" x="700" y="76" text-anchor="middle">x</text>
+  <text class="letter" x="600" y="186" text-anchor="middle">p</text>
+  <text class="letter" x="810" y="186" text-anchor="middle">g</text>
+  <text class="letter" x="520" y="296" text-anchor="middle">A</text>
+  <text class="letter" x="660" y="296" text-anchor="middle">B</text>
+  <text class="letter" x="760" y="296" text-anchor="middle">C</text>
+  <text class="letter" x="880" y="296" text-anchor="middle">D</text>
+
+  <text class="caption" x="490" y="452" text-anchor="middle">先对 p 旋转 x，再对 g 旋转 x（先子后父）</text>
+</svg>

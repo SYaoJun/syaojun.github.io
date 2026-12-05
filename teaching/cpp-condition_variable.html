@@ -151,7 +151,10 @@
 
     <div class="reveal">
         <div class="slides">
-            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="c11" class="text-2xl mt-2 font-sans">C++11 条件变量</h1><div class="font-serif my-1">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="c11" class="text-2xl mt-2 font-sans">C++11 条件变量</h1>
+<blockquote>
+<p class="font-serif my-1">从面试题到 futex：wait / notify 的语义、正确写法与翻车现场</p>
+</blockquote><div class="font-serif my-1">
     <div class="py-16">
         <p class="font-serif my-1">
             <a href="https://ics.nju.edu.cn/~jyy/" class="text-amber-900">
@@ -184,18 +187,736 @@
 </div></div></div></div></section><section><div><h2 id="overview" class="text-xl mt-2 pb-2 font-sans">Overview</h2>
 <p class="font-serif my-1">本次课回答的问题</p>
 <ul class="list-disc font-serif">
-<li class="ml-8"><strong>Q1</strong> (Why): 为什么要学条件变量？</li>
-<li class="ml-8"><strong>Q2</strong> (What): 到底什么是条件变量？</li>
-<li class="ml-8"><strong>Q3</strong> (How): 怎么学条件变量？</li>
+<li class="ml-8"><strong>Q1</strong> (Why): 为什么需要条件变量？忙等到底错在哪？</li>
+<li class="ml-8"><strong>Q2</strong> (What): <code>wait</code> 的语义是什么？为什么必须配锁？</li>
+<li class="ml-8"><strong>Q3</strong> (How): 怎么写对，又怎么在面试里答对？</li>
 </ul>
 <hr/>
 
-<p class="font-serif my-1">本次课主要内容</p>
+<p class="font-serif my-1">主要内容</p>
 <ul class="list-disc font-serif">
-<li class="ml-8">前导知识概述</li>
-<li class="ml-8">系统编程的历史/宏观概述</li>
-</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="q1" class="text-2xl mt-2 font-sans">Q1: 什么场景下需要条件变量？</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">我是谁？</h2>
-<hr/></div></section></section>
+<li class="ml-8">语义与三条铁律</li>
+<li class="ml-8">生产者-消费者 / 阻塞队列 / 交替打印</li>
+<li class="ml-8">十种工程翻车写法</li>
+<li class="ml-8">futex 层的实现原理与一个教学版实现</li>
+<li class="ml-8">C++20 之后的替代品</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">从忙等到条件变量</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">先看一段"能跑但有病"的代码</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ready</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">worker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ready</span><span class="p">.</span><span class="n">load</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* 自旋空转 */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">use</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">逻辑上没错，但你用一整个 CPU 核在"等"</li>
+<li class="ml-8">自旋次数、等待时长、线程数，三者一乘就是灾难</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">忙等错在哪</h2><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>CPU 空转</strong>：等待越久浪费越多，机器看起来"很忙"，其实什么也没干</li>
+</ul></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>不可让出</strong>：线程被钉在 CPU 上，同核的其他线程只能排队</li>
+</ul></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>优先级反转</strong>：低优先级线程占着核自旋，高优先级线程永远等不到</li>
+</ul></div><div class="fragment" data-fragment-index="4"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>靠运气正确</strong>：<code>atomic</code> 救了内存序，换成普通 <code>bool</code> 就是未定义行为</li>
+</ul></div><div class="fragment" data-fragment-index="5"><ul class="list-disc font-serif">
+<li class="ml-8">操作系统早就给了答案：<strong>睡在一个队列上，事件发生时被叫醒</strong></li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">同步原语的分工</h2>
+<table>
+<thead>
+<tr>
+<th>原语</th>
+<th>有"记忆"吗</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>互斥量 mutex</td>
+<td>有（锁的状态）</td>
+<td>保护临界区</td>
+</tr>
+<tr>
+<td>条件变量 condvar</td>
+<td><strong>无</strong></td>
+<td>等某个条件成立</td>
+</tr>
+<tr>
+<td>信号量 semaphore</td>
+<td>有（计数）</td>
+<td>资源配额、事件通知</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">条件变量<strong>不保存任何状态</strong>：通知时没人等，通知就丢了</li>
+<li class="ml-8">所以"条件"必须由你自己的变量记录，并用同一把锁保护</li>
+<li class="ml-8">这句话是后面所有 bug 的总根源</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">条件变量的语义</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">只有三个动作</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;condition_variable&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mutex&gt;</span>
+
+<span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv</span><span class="p">;</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">waiter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="cm">/* 条件 */</span><span class="p">;</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// 不成立就睡</span>
+<span class="w">    </span><span class="c1">// 走到这里：持有锁，且条件成立</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">notifier</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span><span class="w"> </span><span class="cm">/* 改状态 */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">                          </span><span class="c1">// 叫醒一个</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>wait</code> / <code>notify_one</code> / <code>notify_all</code>，就这么多</li>
+<li class="ml-8">没有 <code>try_wait</code>、没有"查一下条件成不成立"，故意不给</li>
+</ul></div></section><section><div><h2 id="wait" class="text-xl mt-2 pb-2 font-sans">wait 到底做了什么</h2>
+<p class="font-serif my-1"><code>cv.wait(lk)</code> 等价于下面三步，<strong>三步之间的原子性由内核保证</strong>：</p>
+<ol>
+<li class="ml-8"><code>lk.unlock()</code> —— 释放用户锁</li>
+<li class="ml-8">把当前线程挂到 cv 的等待队列，睡眠</li>
+<li class="ml-8">被唤醒后 <code>lk.lock()</code> —— 重新拿回锁</li>
+</ol>
+<hr/>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">第 1、2 步之间不允许任何通知"挤进去"，否则线程就永久睡死</li>
+<li class="ml-8">用户态做不到"解锁 + 睡眠"的原子性，所以必须有 <code>futex</code> 兜底</li>
+<li class="ml-8">返回前一定会重新持有锁 → 醒来第一件事是<strong>检查条件</strong>，而不是直接干活</li>
+</ul></div></section><section><div><h2 id="unique_lock" class="text-xl mt-2 pb-2 font-sans">为什么参数是 unique_lock</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">);</span><span class="w">          </span><span class="c1">// OK</span>
+
+<span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">g</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="c1">// cv.wait(g);        // 编译不过：wait 需要能反复加解锁</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><code>wait</code> 要在等待期间解锁、醒来后加锁，只有 <code>unique_lock</code> 能提供</li>
+<li class="ml-8"><code>lock_guard</code> 的生命周期和锁绑定，做不到"中途松手"</li>
+<li class="ml-8">cv 不拥有锁，锁由调用者给：库没法替你决定该保护哪个状态</li>
+<li class="ml-8">附加要求：<code>lk</code> 必须已经持有锁，且同一个 cv 的所有等待者用<strong>同一把</strong> mutex，否则 UB</li>
+</ul></div></div></section><section><div><h2 id="while" class="text-xl mt-2 pb-2 font-sans">谓词版本 = while 循环</h2>
+<p class="font-serif my-1">标准库的谓词重载没有任何魔法，就是这么展开的：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">class</span><span class="w"> </span><span class="nc">Predicate</span><span class="o">&gt;</span>
+<span class="kt">void</span><span class="w"> </span><span class="n">wait</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="n">Predicate</span><span class="w"> </span><span class="n">pred</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">pred</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">);</span><span class="w">        </span><span class="c1">// 醒来后重新检查，不满足就继续睡</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr/>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">谓词<strong>始终在持锁状态下被调用</strong>（等待前一次、醒来后一次）</li>
+<li class="ml-8">所以要记住：<code>wait(lk)</code> 返回不代表条件成立，<code>wait(lk, pred)</code> 返回才成立</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三条铁律</h2>
+<ol>
+<li class="ml-8"><strong>同一个条件</strong>的所有等待者和修改者，必须用<strong>同一把锁</strong>保护</li>
+<li class="ml-8"><strong>检查条件</strong>必须在循环里（<code>while</code> 或谓词版本），因为存在虚假唤醒</li>
+<li class="ml-8"><strong>修改条件</strong>必须在锁内，<code>notify</code> 放锁内锁外都行</li>
+</ol>
+<hr/>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">违反 1：数据竞争 + 丢失唤醒（下面有完整翻车案例）</li>
+<li class="ml-8">违反 2：醒来发现条件不成立，读到空队列、空指针</li>
+<li class="ml-8">违反 3：编译器把谓词提到循环外，或者通知早于状态可见</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">正确用法</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">阻塞队列：标准模板</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">template</span><span class="w"> </span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BlockingQueue</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">push</span><span class="p">(</span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">            </span><span class="n">queue_</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">value</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span><span class="w">                          </span><span class="c1">// 先解锁</span>
+<span class="w">        </span><span class="n">not_empty_</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">    </span><span class="c1">// 再通知</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">T</span><span class="w"> </span><span class="n">pop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">        </span><span class="n">not_empty_</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">queue_</span><span class="p">.</span><span class="n">empty</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="w">        </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">queue_</span><span class="p">.</span><span class="n">front</span><span class="p">());</span>
+<span class="w">        </span><span class="n">queue_</span><span class="p">.</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">value</span><span class="p">;</span><span class="w">               </span><span class="c1">// lk 析构自动解锁</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">not_empty_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">queue</span><span class="o">&lt;</span><span class="n">T</span><span class="o">&gt;</span><span class="w"> </span><span class="n">queue_</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">注意 <code>return</code> 前<strong>不要</strong>手动 <code>notify</code>，<code>lk</code> 析构解锁更安全</li>
+</ul></div></section><section><div><h2 id="cv" class="text-xl mt-2 pb-2 font-sans">有界队列：一个条件一个 cv</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">    </span><span class="n">not_full_</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">queue_</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">cap_</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="n">queue_</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">value</span><span class="p">));</span>
+<span class="w">    </span><span class="n">lk</span><span class="p">.</span><span class="n">unlock</span><span class="p">();</span>
+<span class="w">    </span><span class="n">not_empty_</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span>
+<span class="p">}</span>
+
+<span class="n">T</span><span class="w"> </span><span class="nf">pop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">    </span><span class="n">not_empty_</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">queue_</span><span class="p">.</span><span class="n">empty</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">queue_</span><span class="p">.</span><span class="n">front</span><span class="p">());</span>
+<span class="w">    </span><span class="n">queue_</span><span class="p">.</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">    </span><span class="n">lk</span><span class="p">.</span><span class="n">unlock</span><span class="p">();</span>
+<span class="w">    </span><span class="n">not_full_</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>两个条件、两个 cv</strong>：共用一个 cv 配 <code>notify_one</code>，很可能唤醒"等错方向"的线程</li>
+<li class="ml-8">对称地看：push 只可能让 not_empty 成立，pop 只可能让 not_full 成立，各通知各的</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">优雅关闭：别让线程睡死在出口</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">class</span><span class="w"> </span><span class="nc">Worker</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">run</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">            </span><span class="n">cv_</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">stop_</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">tasks_</span><span class="p">.</span><span class="n">empty</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stop_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">tasks_</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">       </span><span class="c1">// 退出条件</span>
+<span class="w">            </span><span class="k">auto</span><span class="w"> </span><span class="n">task</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">tasks_</span><span class="p">.</span><span class="n">front</span><span class="p">());</span>
+<span class="w">            </span><span class="n">tasks_</span><span class="p">.</span><span class="n">pop</span><span class="p">();</span>
+<span class="w">            </span><span class="n">lk</span><span class="p">.</span><span class="n">unlock</span><span class="p">();</span><span class="w">                               </span><span class="c1">// 干活不持锁</span>
+<span class="w">            </span><span class="n">task</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">stop</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span><span class="w"> </span><span class="n">stop_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="n">cv_</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="o">~</span><span class="n">Worker</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">stop</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">th_</span><span class="p">.</span><span class="n">joinable</span><span class="p">())</span><span class="w"> </span><span class="n">th_</span><span class="p">.</span><span class="n">join</span><span class="p">();</span><span class="w">   </span><span class="c1">// 先 join，再析构成员</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">queue</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="kt">void</span><span class="p">()</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">tasks_</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">stop_</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">th_</span><span class="p">;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">析构顺序：<strong>置停止标志 → 广播 → join → 成员析构</strong>，反了就是 UB</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">面试高频</h1></div></div></div></section><section><div><h2 id="q1-wait-mutex" class="text-xl mt-2 pb-2 font-sans">Q1：为什么 wait 必须和 mutex 一起用？</h2><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">因为条件变量<strong>没有记忆</strong>：它只负责"睡"和"叫醒"，不记录"条件是否成立"。</p></div><div class="fragment" data-fragment-index="2"><p class="font-serif my-1">条件是你自己的变量（<code>queue_</code>、<code>ready_</code>、<code>stop_</code>），必须用锁保护：</p></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">读条件要加锁，否则是数据竞争</li>
+<li class="ml-8">"读条件"和"进入睡眠"必须原子完成，否则中间插进一次 <code>notify</code> 就永久睡死</li>
+</ul></div><div class="fragment" data-fragment-index="4"><p class="font-serif my-1">所以接口设计成"你把锁交给我"，<code>wait</code> 才有机会做<strong>持锁检查 + 原子解锁并睡眠</strong>。</p></div></div></section><section><div><h2 id="q2-while" class="text-xl mt-2 pb-2 font-sans">Q2：为什么必须用 while / 谓词？</h2><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">三个互相独立的原因：</p>
+<ol>
+<li class="ml-8"><strong>虚假唤醒</strong>：标准明确允许 <code>wait</code> 在没有通知时返回</li>
+<li class="ml-8"><strong>通知被抢</strong>：<code>notify_all</code> 唤醒 10 个消费者，只有 1 个真拿到数据，另外 9 个必须回去睡</li>
+<li class="ml-8"><strong>条件会变回去</strong>：从醒来到拿到锁之间，别的线程可能又把队列清空了</li>
+</ol></div><div class="fragment" data-fragment-index="2"><div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗ 教科书级错误</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">queue_</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue_</span><span class="p">.</span><span class="n">front</span><span class="p">();</span><span class="w">   </span><span class="c1">// 队列可能还是空的</span>
+</code></pre></div></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">谓词版本 <code>wait(lk, pred)</code> 一次解决上面三个问题</li>
+</ul></div></div></section><section><div><h2 id="q3notify" class="text-xl mt-2 pb-2 font-sans">Q3：notify 该不该持锁？</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// A：锁内通知</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ready_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">      </span><span class="c1">// 被唤醒者醒来立刻抢锁 → 大概率抢不到，再睡一次</span>
+<span class="p">}</span>
+
+<span class="c1">// B：锁外通知</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ready_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">          </span><span class="c1">// 醒来就能拿到锁</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>正确性</strong>：两者都对，前提是状态在锁内改、谓词在锁内读</li>
+<li class="ml-8"><strong>性能</strong>：锁外通知减少"醒来又睡"的抖动，是推荐写法</li>
+<li class="ml-8">老版本 glibc 在持锁 notify 时用 requeue 直接把锁转交（wait morphing），所以"持锁更快"的说法来自那里</li>
+<li class="ml-8">锁外通知的唯一注意点：<code>cv</code> 本身还得活着（别让对象在这两步之间析构）</li>
+</ul></div></div></section><section><div><h2 id="q4notify_one" class="text-xl mt-2 pb-2 font-sans">Q4：notify_one 唤醒的是哪一个？</h2><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">标准<strong>不做任何保证</strong>，只说"唤醒某一个等待者"</li>
+<li class="ml-8">glibc 的实现偏向最早进入等待的那一组，但这不是契约</li>
+<li class="ml-8">为什么不规定 FIFO？维护严格队列代价高，而且对正确性毫无帮助</li>
+</ul></div><div class="fragment" data-fragment-index="2"><p class="font-serif my-1">推论：</p></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">不能依赖"先等的先被唤醒"来实现公平性、优先级</li>
+<li class="ml-8">需要"精确唤醒某一类等待者" → 用多个 cv，而不是在一个 cv 上堆条件</li>
+<li class="ml-8"><code>notify_one</code> 时没人等 → 什么也不发生，通知直接蒸发（因为没有记忆）</li>
+</ul></div></div></section><section><div><h2 id="q5-vs-vs" class="text-xl mt-2 pb-2 font-sans">Q5：条件变量 vs 信号量 vs 事件</h2>
+<table>
+<thead>
+<tr>
+<th/>
+<th>有记忆</th>
+<th>能等"任意条件"</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mutex</td>
+<td>是</td>
+<td>否</td>
+</tr>
+<tr>
+<td>condvar</td>
+<td>否</td>
+<td>是（谓词随便写）</td>
+</tr>
+<tr>
+<td>semaphore</td>
+<td>是（计数）</td>
+<td>否（只能等计数）</td>
+</tr>
+<tr>
+<td>latch / barrier</td>
+<td>是</td>
+<td>否</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">"先通知、后等待"也能正常工作 → 需要<strong>有记忆</strong> → 选信号量 / latch</li>
+<li class="ml-8">条件由多个变量组合而成 → 选条件变量</li>
+<li class="ml-8">想两者兼得：cv + 一个 <code>bool</code>，让 <code>bool</code> 充当记忆</li>
+</ul></div></div></section><section><div><h2 id="q6-atomic" class="text-xl mt-2 pb-2 font-sans">Q6：能不能用 atomic + 自旋代替？</h2><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">等待时间 &lt; 一次上下文切换（约 1~5 μs）→ 自旋更快</li>
+<li class="ml-8">等待时间不可控 → 自旋烧 CPU，线程一多直接把机器拖死</li>
+</ul></div><div class="fragment" data-fragment-index="2"><p class="font-serif my-1">C++20 给了折中方案：<code>std::atomic&lt;T&gt;::wait / notify_*</code></p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+
+<span class="c1">// 等待方</span>
+<span class="n">state</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">            </span><span class="c1">// 值仍是 0 就睡；内核 futex 实现，无锁、无 cv</span>
+
+<span class="c1">// 通知方</span>
+<span class="n">state</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="n">state</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span>
+</code></pre></div></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
+<li class="ml-8">本质就是把 futex 暴露给你：<strong>一个原子量就是一个只有单个条件的条件变量</strong></li>
+<li class="ml-8">但 <code>atomic::wait</code> 也可能虚假返回，仍需 <code>while</code> 重新检查</li>
+</ul></div></div></section><section><div><h2 id="abc" class="text-xl mt-2 pb-2 font-sans">手写题：三线程交替打印 ABC</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv</span><span class="p">;</span>
+<span class="kt">int</span><span class="w"> </span><span class="n">turn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                        </span><span class="c1">// 0-&gt;A, 1-&gt;B, 2-&gt;C</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">print</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">        </span><span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">turn</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"ABC"</span><span class="p">[</span><span class="n">id</span><span class="p">];</span>
+<span class="w">        </span><span class="n">turn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">turn</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="w">        </span><span class="n">cv</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span><span class="w">             </span><span class="c1">// 不知道"下一个"是谁，只能全叫</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="p">(</span><span class="n">print</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">th</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="n">th</span><span class="p">.</span><span class="n">join</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">一个 cv + 一个整型条件；<code>while</code> 保证没轮到的继续睡；<code>notify_all</code> 保证不会叫错人</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">手写题：用条件变量实现一次性事件</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">class</span><span class="w"> </span><span class="nc">OnceEvent</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">set</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">            </span><span class="n">set_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w">              </span><span class="c1">// 先落地"记忆"</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">cv_</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">wait</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span>
+<span class="w">        </span><span class="n">cv_</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">set_</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx_</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv_</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">set_</span><span class="p">{</span><span class="nb">false</span><span class="p">};</span>
+<span class="p">};</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">这就是 <code>std::latch(1)</code> / <code>std::promise</code> 的雏形</li>
+<li class="ml-8">关键：真正"记住"事件的是 <code>set_</code>，不是 cv；所以晚到的等待者也能立刻通过</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">工程里的翻车写法</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">翻车现场速查</h2>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>常见根因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>偶发永久卡死，概率随机器负载变化</td>
+<td>丢失唤醒 / <code>notify_one</code> 叫错人</td>
+</tr>
+<tr>
+<td>偶发空指针、越界、读到半成品</td>
+<td><code>if</code> 代替 <code>while</code>，虚假唤醒</td>
+</tr>
+<tr>
+<td>退出时崩溃、纯虚函数调用</td>
+<td>cv 还有等待者就被析构</td>
+</tr>
+<tr>
+<td>单核好好的，多核偶发</td>
+<td>条件和等待不在同一把锁下</td>
+</tr>
+<tr>
+<td>CPU 占用忽高忽低</td>
+<td>混入自旋，或者惊群</td>
+</tr>
+<tr>
+<td>定时任务提前/延后醒来</td>
+<td>超时用了系统时钟</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="1-if-while" class="text-xl mt-2 pb-2 font-sans">错误 1：用 if 代替 while</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗ 错</span>
+<span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">queue_</span><span class="p">.</span><span class="n">empty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">);</span><span class="w">              </span><span class="c1">// 醒来后不再检查</span>
+<span class="p">}</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">queue_</span><span class="p">.</span><span class="n">front</span><span class="p">();</span><span class="w">   </span><span class="c1">// 队列可能还是空的</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">虚假唤醒：标准允许 <code>wait</code> 莫名返回</li>
+<li class="ml-8"><code>notify_all</code> 惊群：10 个消费者被叫醒，只有 1 个抢到唯一元素</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✓ 对</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="k">this</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">queue_</span><span class="p">.</span><span class="n">empty</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div></div></div></section><section><div><h2 id="2" class="text-xl mt-2 pb-2 font-sans">错误 2：检查和等待不在同一把锁下</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">bool</span><span class="w"> </span><span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span><span class="w">               </span><span class="c1">// 没有被锁保护的普通 bool</span>
+<span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="w"> </span><span class="n">mtx</span><span class="p">;</span>
+<span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv</span><span class="p">;</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">produce</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span><span class="w"> </span><span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span>
+<span class="p">}</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="nf">consume</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w">                  </span><span class="c1">// ✗</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ready</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                 </span><span class="c1">// ① 无锁读，读到 false</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">        </span><span class="n">cv</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="n">lk</span><span class="p">);</span><span class="w">              </span><span class="c1">// ② 通知在 ① 和 ② 之间发出 → 永久睡死</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">use</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">这就是<strong>丢失唤醒</strong>：通知没有记忆，错过就是错过</li>
+<li class="ml-8">正解：把"检查 + 等待"合并成 <code>cv.wait(lk, pred)</code>，在锁内一次完成</li>
+</ul></div></div></section><section><div><h2 id="3notify-wait" class="text-xl mt-2 pb-2 font-sans">错误 3：notify 早于 wait</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗ 启动握手时最经典的一处</span>
+<span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="nf">t</span><span class="p">(</span><span class="n">worker</span><span class="p">);</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">          </span><span class="c1">// worker 还没走到 wait → 通知蒸发</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">症状：概率性挂起，机器越快越容易复现（主线程跑得更快）</li>
+<li class="ml-8">根因还是那句：条件变量没有记忆</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✓ 让状态先落地，状态就是"记忆"</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">    </span><span class="n">started_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="n">std</span><span class="o">::</span><span class="kr">thread</span><span class="w"> </span><span class="n">t</span><span class="p">(</span><span class="n">worker</span><span class="p">);</span><span class="w">    </span><span class="c1">// 线程起来后必然看到 started_</span>
+</code></pre></div></div><div class="fragment" data-fragment-index="2"><ul class="list-disc font-serif">
+<li class="ml-8">或者反过来：让新线程自己在锁内先检查一次条件（<code>wait(lk, pred)</code> 天然如此）</li>
+</ul></div></div></section><section><div><h2 id="4-cv-notify_one" class="text-xl mt-2 pb-2 font-sans">错误 4：一个 cv 配 notify_one，唤醒错人</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w"> </span><span class="n">cv</span><span class="p">;</span><span class="w">    </span><span class="c1">// ✗ 两个条件共用一个 cv</span>
+<span class="c1">// 线程 A: cv.wait(lk, [] { return can_read;  });</span>
+<span class="c1">// 线程 B: cv.wait(lk, [] { return can_write; });</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">               </span><span class="c1">// 叫醒 A，但此刻该醒的是 B</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">A 醒来发现条件不成立，回去睡；B 永远收不到通知 → <strong>永久阻塞</strong></li>
+<li class="ml-8">通知被"用掉"了，而且用错了人，这就是最阴的一类死锁</li>
+<li class="ml-8">规则：<strong>一个 cv 只等一个条件</strong>；公共条件（如 <code>stop_</code>）对所有 cv 广播</li>
+</ul></div></div></section><section><div><h2 id="5" class="text-xl mt-2 pb-2 font-sans">错误 5：状态没在锁内修改</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗</span>
+<span class="n">queue_</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">x</span><span class="p">);</span><span class="w">          </span><span class="c1">// 改共享状态不加锁</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">         </span><span class="c1">// 等待方在锁内读到的可能是半成品</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">数据竞争是 UB：<code>-O2</code> 下谓词可能被提出循环，永远为假</li>
+<li class="ml-8"><code>notify</code> 本身不需要锁，但<strong>它通知的那个状态</strong>必须受锁保护</li>
+<li class="ml-8">记住分工：<strong>锁管状态，cv 管时机</strong>，两者缺一不可</li>
+</ul></div></div></section><section><div><h2 id="6" class="text-xl mt-2 pb-2 font-sans">错误 6：析构时还有线程在等</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗</span>
+<span class="o">~</span><span class="n">Pool</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* mtx_ 和 cv_ 直接析构 */</span><span class="w"> </span><span class="p">}</span>
+<span class="c1">// 此时 worker 还阻塞在 cv_.wait(lk) 上 → UB</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">标准原文：若有线程阻塞在该 cv 上，析构行为未定义</li>
+<li class="ml-8">正确顺序：<strong>置停止标志 → notify_all → join → 再析构成员</strong></li>
+<li class="ml-8">这也是"静态对象析构阶段崩溃"和"退出时卡住"的高发区</li>
+</ul></div></div></section><section><div><h2 id="7" class="text-xl mt-2 pb-2 font-sans">错误 7：超时等待用错时钟</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗ 系统时间被 NTP 或用户调整后，超时行为会变得诡异</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">wait_until</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">system_clock</span><span class="o">::</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="n">s</span><span class="p">);</span>
+
+<span class="c1">// ✓ 单调时钟</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">wait_for</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="n">s</span><span class="p">);</span><span class="w">                                   </span><span class="c1">// 内部用 steady_clock</span>
+<span class="n">cv</span><span class="p">.</span><span class="n">wait_until</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">chrono</span><span class="o">::</span><span class="n">steady_clock</span><span class="o">::</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="n">s</span><span class="p">);</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">无谓词版本还要自己防虚假唤醒 → 超时 + 谓词一起写：</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">cv</span><span class="p">.</span><span class="n">wait_until</span><span class="p">(</span><span class="n">lk</span><span class="p">,</span><span class="w"> </span><span class="n">steady_clock</span><span class="o">::</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">pred</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 真超时</span>
+<span class="p">}</span>
+</code></pre></div></div></div></section><section><div><h2 id="8" class="text-xl mt-2 pb-2 font-sans">错误 8：持锁做重活</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// ✗ 醒来第一件事就是抢这把锁，锁却被占着做 IO</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read_file</span><span class="p">();</span><span class="w">   </span><span class="c1">// 几毫秒</span>
+<span class="w">    </span><span class="n">cv</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span><span class="w">           </span><span class="c1">// 所有等待者在这几毫秒里干等</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><code>wait</code> 返回前必须重新加锁 → 持锁时长会被放大到每个等待者的延迟上</li>
+<li class="ml-8">原则：锁内只碰内存；IO、日志、回调、虚函数一律挪到锁外</li>
+<li class="ml-8">同理，<code>notify_all</code> 唤醒 1000 个线程去抢同一个锁，是另一种形式的自残</li>
+</ul></div></div></section><section><div><h2 id="9condition_variable_any" class="text-xl mt-2 pb-2 font-sans">错误 9：condition_variable_any 的隐式代价</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">std</span><span class="o">::</span><span class="n">condition_variable</span><span class="w">      </span><span class="n">cv1</span><span class="p">;</span><span class="w">   </span><span class="c1">// 只能配 std::mutex</span>
+<span class="n">std</span><span class="o">::</span><span class="n">condition_variable_any</span><span class="w">  </span><span class="n">cv2</span><span class="p">;</span><span class="w">   </span><span class="c1">// 可配任意 BasicLockable（如 shared_mutex）</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><code>_any</code> 要为"任意锁"实现原子解锁+等待，内部多一层互斥量 + <code>shared_ptr</code></li>
+<li class="ml-8">不是不能用，而是：<strong>能用 <code>condition_variable</code> 就别用 <code>_any</code></strong></li>
+<li class="ml-8">混用（同一个 cv 上等不同的 mutex）直接 UB</li>
+</ul></div></div></section><section><div><h2 id="10-notify" class="text-xl mt-2 pb-2 font-sans">错误 10：把 notify 当成"投递消息"</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kt">void</span><span class="w"> </span><span class="nf">submit</span><span class="p">(</span><span class="n">Task</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">           </span><span class="c1">// ✗ 顺序反了</span>
+<span class="w">    </span><span class="n">cv_</span><span class="p">.</span><span class="n">notify_one</span><span class="p">();</span><span class="w">           </span><span class="c1">// 先通知</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">lock_guard</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lk</span><span class="p">(</span><span class="n">mtx_</span><span class="p">);</span><span class="w"> </span><span class="n">tasks_</span><span class="p">.</span><span class="n">push</span><span class="p">(</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// 后改状态</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">通知只是一个"踢一脚"的动作，不携带任何信息</li>
+<li class="ml-8">顺序永远反过来：<strong>先改状态（锁内），再通知（锁外）</strong></li>
+<li class="ml-8">如果确实需要"消息不丢"，那本来就该用队列或信号量，而不是裸 cv</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">实现原理</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用户态解决不了的那个窗口</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>waiter  :  unlock(mtx)  ------?------  sleep(cv)
+notifier:                  notify(cv)              &lt;- 恰好落在这里
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">只要 <code>unlock</code> 和 <code>sleep</code> 是两条独立指令，这个窗口就存在</li>
+<li class="ml-8">窗口一旦被通知命中，就是<strong>丢失唤醒</strong></li>
+<li class="ml-8">用户态没有"解锁并睡眠"的原子指令 → 必须进内核，由内核在<strong>同一把锁</strong>下完成"检查 + 挂队"</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// futex 的语义：值仍等于 expected 才睡，否则立刻返回 EAGAIN</span>
+<span class="n">syscall</span><span class="p">(</span><span class="n">SYS_futex</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">FUTEX_WAIT</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</code></pre></div></div></div></section><section><div><h2 id="futex" class="text-xl mt-2 pb-2 font-sans">futex 三件套</h2>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUTEX_WAIT(addr, val)</code></td>
+<td><code>*addr == val</code> 才睡，否则立刻 <code>EAGAIN</code> 返回</td>
+</tr>
+<tr>
+<td><code>FUTEX_WAKE(addr, n)</code></td>
+<td>唤醒至多 n 个睡在 addr 上的线程</td>
+</tr>
+<tr>
+<td><code>FUTEX_REQUEUE</code></td>
+<td>把等待者从一个地址搬到另一个地址，省掉"唤醒后再睡"</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>compare-and-sleep</strong> 是消除丢失唤醒的关键：</li>
+<li class="ml-8">通知先到 → 值变了 → <code>FUTEX_WAIT</code> 立刻返回，压根不睡</li>
+<li class="ml-8">通知后到 → 已经登记在等待队列 → 被 <code>FUTEX_WAKE</code> 叫醒</li>
+<li class="ml-8">没有这个原子语义，任何用户态状态机都补不上这个洞</li>
+</ul></div></div></section><section><div><h2 id="pthread_cond_t" class="text-xl mt-2 pb-2 font-sans">pthread_cond_t 里有什么</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">struct</span><span class="w"> </span><span class="nc">__pthread_cond_s</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">__atomic_wide_counter</span><span class="w"> </span><span class="n">__wseq</span><span class="p">;</span><span class="w">      </span><span class="c1">// 等待者取号</span>
+<span class="w">    </span><span class="n">__atomic_wide_counter</span><span class="w"> </span><span class="n">__g1_start</span><span class="p">;</span><span class="w">  </span><span class="c1">// 老组起始序号</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">__g_refs</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">          </span><span class="c1">// 各组引用计数</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">__g_size</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">          </span><span class="c1">// 各组等待者数量</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">__g1_orig_size</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">__wrefs</span><span class="p">;</span><span class="w">              </span><span class="c1">// 整体引用计数</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">__g_signals</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">       </span><span class="c1">// 每组的 futex 字</span>
+<span class="p">};</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>没有 mutex 字段</strong>：用户锁由调用者传入，cv 内部只维护等待队列</li>
+<li class="ml-8"><code>__g_signals[2]</code>：等待者按序号分成两组，每组一个 futex 字 → 一次 signal 只碰一个地址</li>
+<li class="ml-8"><code>__wrefs</code>：让 signal 在"无人等待"时走快速路径，也用于销毁时的安全检查</li>
+</ul></div></div></section><section><div><h2 id="pthread_cond_wait" class="text-xl mt-2 pb-2 font-sans">pthread_cond_wait 做了什么</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>1. 取号：seq = 当前等待序号
+2. 释放用户 mutex        __pthread_mutex_unlock_usercnt()
+3. 循环：
+     g = (seq &gt;&gt; 1) &amp; 1                     // 属于哪一组
+     if (已收到属于我的 signal) 直接跳出      // 不进内核
+     futex_wait(&amp;__g_signals[g], 期望值)     // 睡
+4. 重新获取用户 mutex    __pthread_mutex_cond_lock()
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">第 2、3 步之间仍有窗口，但窗口被 <code>seq</code> 的<strong>比较语义</strong>堵住了</li>
+<li class="ml-8">"已经发生过的 signal"表现为编号对不上 → <code>wait</code> 直接返回，不进内核</li>
+<li class="ml-8">这就是"通知哪怕早到一纳秒也不会丢"的底层原因</li>
+</ul></div></div></section><section><div><h2 id="pthread_cond_signal" class="text-xl mt-2 pb-2 font-sans">pthread_cond_signal 做了什么</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>1. 快速路径：__wrefs 显示没人等 → 直接返回（不加锁、不进内核）
+2. 给最老的一组 __g_signals[g1] 加一个"信号"
+3. futex_wake(&amp;__g_signals[g1], 1)      // 只叫醒一个
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8"><strong>分组</strong>的意义：signal 只 wake 一个 futex 字，避免所有等待者一起醒的惊群</li>
+<li class="ml-8">老实现（glibc ≤ 2.24）在持锁 notify 时用 <code>FUTEX_REQUEUE</code> 把等待者直接搬进 mutex 队列，即 <strong>wait morphing</strong></li>
+<li class="ml-8">新实现（2.25+）改用"两组 + 序号"：signal 不会被刚到的等待者"抢走"</li>
+<li class="ml-8">结论：<strong>别依赖实现的优化，统一写"锁内改状态、锁外 notify"最稳</strong></li>
+</ul></div></div></section><section><div><h2 id="50" class="text-xl mt-2 pb-2 font-sans">一个 50 行的教学实现</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">class</span><span class="w"> </span><span class="nc">CondVar</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">wait</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">unique_lock</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">mutex</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">lk</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">seq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seq_</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">memory_order_relaxed</span><span class="p">);</span><span class="w">  </span><span class="c1">// 持锁读</span>
+<span class="w">        </span><span class="n">lk</span><span class="p">.</span><span class="n">unlock</span><span class="p">();</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 值仍是 seq → 期间没有通知 → 睡；否则立刻返回</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">futex_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seq_</span><span class="p">,</span><span class="w"> </span><span class="n">seq</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rc</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EAGAIN</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EINTR</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span><span class="w">                </span><span class="c1">// 被信号打断</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">lk</span><span class="p">.</span><span class="n">lock</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">notify_one</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">seq_</span><span class="p">.</span><span class="n">fetch_add</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">memory_order_release</span><span class="p">);</span>
+<span class="w">        </span><span class="n">futex_wake</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seq_</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">notify_all</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">seq_</span><span class="p">.</span><span class="n">fetch_add</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">memory_order_release</span><span class="p">);</span>
+<span class="w">        </span><span class="n">futex_wake</span><span class="p">(</span><span class="o">&amp;</span><span class="n">seq_</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MAX</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">private</span><span class="o">:</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">futex_wait</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;*</span><span class="w"> </span><span class="n">addr</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">expected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">syscall</span><span class="p">(</span><span class="n">SYS_futex</span><span class="p">,</span><span class="w"> </span><span class="k">reinterpret_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">addr</span><span class="p">),</span>
+<span class="w">                       </span><span class="n">FUTEX_WAIT_PRIVATE</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">futex_wake</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;*</span><span class="w"> </span><span class="n">addr</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">syscall</span><span class="p">(</span><span class="n">SYS_futex</span><span class="p">,</span><span class="w"> </span><span class="k">reinterpret_cast</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">*&gt;</span><span class="p">(</span><span class="n">addr</span><span class="p">),</span>
+<span class="w">                       </span><span class="n">FUTEX_WAKE_PRIVATE</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">seq_</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+<span class="p">};</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">正确性靠两点：<code>seq</code> 在<strong>持锁</strong>时读取；<code>notify</code> 的加一与 <code>futex_wait</code> 的比较作用于同一个字</li>
+<li class="ml-8">缺陷：只有一个 futex 字 → <code>notify_all</code> 惊群，<code>notify_one</code> 可能唤醒"还没睡熟"的线程</li>
+<li class="ml-8">这正是 glibc 要引入"分组 + 序号"的原因</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一次唤醒要多少钱</h2>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>大致开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无竞争 <code>wait</code>（signal 已到）</td>
+<td>几十 ns，不进内核</td>
+</tr>
+<tr>
+<td>真正进入睡眠</td>
+<td>~1–5 μs（系统调用 + 调度）</td>
+</tr>
+<tr>
+<td><code>notify</code> 唤醒一个</td>
+<td>~1–5 μs，被唤醒者还要抢锁</td>
+</tr>
+<tr>
+<td><code>notify_all</code> 唤醒 N 个</td>
+<td>O(N)，N 大时抖动明显</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">高频小任务（&lt; 1 μs）用 cv 是负优化 → 自旋、批量合并、<code>atomic::wait</code></li>
+<li class="ml-8"><code>notify_all</code> 在 1000 线程场景下是灾难 → 拆 cv 或分组唤醒</li>
+<li class="ml-8">最好的优化永远是：<strong>攒一批，通知一次</strong></li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="c20" class="text-2xl mt-2 font-sans">C++20 之后</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">标准库给的新玩具</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">// 1. 等一个原子量：最轻量的"条件变量"</span>
+<span class="n">std</span><span class="o">::</span><span class="n">atomic</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w"> </span><span class="n">state</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+<span class="n">state</span><span class="p">.</span><span class="n">wait</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">                       </span><span class="c1">// 睡到 state != 0</span>
+<span class="n">state</span><span class="p">.</span><span class="n">store</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="n">state</span><span class="p">.</span><span class="n">notify_all</span><span class="p">();</span>
+
+<span class="c1">// 2. 计数信号量：有记忆，适合资源配额</span>
+<span class="n">std</span><span class="o">::</span><span class="n">counting_semaphore</span><span class="o">&lt;</span><span class="mi">8</span><span class="o">&gt;</span><span class="w"> </span><span class="n">slots</span><span class="p">{</span><span class="mi">8</span><span class="p">};</span>
+<span class="n">slots</span><span class="p">.</span><span class="n">acquire</span><span class="p">();</span>
+<span class="n">slots</span><span class="p">.</span><span class="n">release</span><span class="p">();</span>
+
+<span class="c1">// 3. 一次性闸门：等 N 个线程就位</span>
+<span class="n">std</span><span class="o">::</span><span class="n">latch</span><span class="w"> </span><span class="n">done</span><span class="p">{</span><span class="mi">3</span><span class="p">};</span>
+<span class="n">done</span><span class="p">.</span><span class="n">count_down</span><span class="p">();</span>
+<span class="n">done</span><span class="p">.</span><span class="n">wait</span><span class="p">();</span>
+
+<span class="c1">// 4. 可复用栅栏：阶段性同步</span>
+<span class="n">std</span><span class="o">::</span><span class="n">barrier</span><span class="w"> </span><span class="n">sync</span><span class="p">{</span><span class="n">n</span><span class="p">};</span>
+<span class="n">sync</span><span class="p">.</span><span class="n">arrive_and_wait</span><span class="p">();</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">它们<strong>不是</strong> <code>condition_variable</code> 的替代品，而是把常见场景做成了专用原语</li>
+<li class="ml-8">底层大多还是 futex / cv，但接口更窄 → 更不容易写错</li>
+</ul></div></div></section><section><div><h2 id="cv" class="text-xl mt-2 pb-2 font-sans">什么时候还要用 cv</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>推荐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>等一个布尔值/计数值</td>
+<td><code>atomic::wait</code></td>
+</tr>
+<tr>
+<td>有界队列、任务池</td>
+<td><code>condition_variable</code> + 谓词</td>
+</tr>
+<tr>
+<td>等 N 个任务完成一次</td>
+<td><code>latch</code></td>
+</tr>
+<tr>
+<td>流水线阶段同步（可复用）</td>
+<td><code>barrier</code></td>
+</tr>
+<tr>
+<td>资源配额、限流</td>
+<td><code>counting_semaphore</code></td>
+</tr>
+<tr>
+<td>条件由多个变量组合</td>
+<td><code>condition_variable</code></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">判断标准：<strong>条件能不能写成一个原子量的比较？</strong> 能 → <code>atomic::wait</code>；不能 → cv</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">总结</h1></div></div></div></section><section><div><h2 id="checklist" class="text-xl mt-2 pb-2 font-sans">一张纸的 checklist</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">一个 cv 只服务<strong>一个</strong>条件，条件多了就拆</li>
+<li class="ml-8">条件读写和 <code>wait</code> 用<strong>同一把锁</strong></li>
+<li class="ml-8">永远用 <code>wait(lk, pred)</code>，永远不用裸 <code>if</code></li>
+<li class="ml-8">顺序固定：<strong>锁内改状态 → 锁外 notify</strong></li>
+<li class="ml-8">退出路径统一走 <code>stop_</code> 标志 + <code>notify_all</code> + <code>join</code></li>
+<li class="ml-8">超时用 <code>steady_clock</code></li>
+<li class="ml-8">锁内只碰内存，IO / 回调一律挪出去</li>
+<li class="ml-8">想知道"为什么必须这样"，回到一句：<strong>cv 没有记忆，锁提供原子性，futex 提供原子睡眠</strong></li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">面试答题模板</h2><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><strong>"用一句话解释条件变量"</strong></p></div><div class="fragment" data-fragment-index="2"><blockquote>
+<p class="font-serif my-1">条件变量是"在锁的保护下，把检查条件和阻塞睡眠合成为一个原子操作"的同步原语；
+它自己不记录任何状态，所以条件必须由调用者的变量和锁来表达。</p>
+</blockquote></div><div class="fragment" data-fragment-index="3"><p class="font-serif my-1"><strong>"为什么 wait 要传锁"</strong> → 为了原子地"解锁 + 挂入等待队列"，堵住丢失唤醒的窗口。</p></div><div class="fragment" data-fragment-index="4"><p class="font-serif my-1"><strong>"为什么必须 while"</strong> → 虚假唤醒、通知被抢、条件会变回去，三重原因。</p></div><div class="fragment" data-fragment-index="5"><p class="font-serif my-1"><strong>"notify 要不要持锁"</strong> → 正确性无关；性能上推荐锁内改状态、锁外通知。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1>
+<blockquote>
+<p class="font-serif my-1">希望本视频对您有所帮助，如果喜欢请点赞，谢谢！</p>
+</blockquote></div></div></div></section></section>
         </div>
     </div>
 
@@ -203,7 +924,23 @@
         
         <span class="nav-dot" data-h="0" title="C++11 条件变量">1</span>
         
-        <span class="nav-dot" data-h="1" title="Q1: 什么场景下需要条件变量？">2</span>
+        <span class="nav-dot" data-h="1" title="从忙等到条件变量">2</span>
+        
+        <span class="nav-dot" data-h="2" title="条件变量的语义">3</span>
+        
+        <span class="nav-dot" data-h="3" title="正确用法">4</span>
+        
+        <span class="nav-dot" data-h="4" title="面试高频">5</span>
+        
+        <span class="nav-dot" data-h="5" title="工程里的翻车写法">6</span>
+        
+        <span class="nav-dot" data-h="6" title="实现原理">7</span>
+        
+        <span class="nav-dot" data-h="7" title="C++20 之后">8</span>
+        
+        <span class="nav-dot" data-h="8" title="总结">9</span>
+        
+        <span class="nav-dot" data-h="9" title="谢谢">10</span>
         
     </nav>
 

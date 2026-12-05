@@ -6,7 +6,7 @@
 - domain: Database Systems
   items:
   - title: 'CMU 15-445/645 · Lecture 01: Relational Model & Algebra'
-    slides: /teaching/cmu-15445-lec01.html
+    slides: /teaching/db-cmu-15445-lec01.html
     video: ''
     pdf: ''
     date: 2022 Fall
@@ -55,66 +55,62 @@
     video: ''
     pdf: ''
     date: ''
-- domain: Operating Systems
+- domain: Performance Engineering
   items:
-  - title: 实用系统编程-异步I/O
-    slides: /teaching/system-aio.html
+  - title: HNSW vs IVFFlat：向量索引选型与实测
+    slides: /teaching/perf-hnsw_vs_ivfflat.html
     video: ''
     pdf: ''
     date: ''
-  - title: 什么是文件系统？
-    slides: /teaching/system-fs.html
+  - title: ARC 淘汰策略：适用场景、调优与验证
+    slides: /teaching/perf-arc_cache.html
     video: ''
     pdf: ''
     date: ''
-  - title: 实用系统编程-进程
-    slides: /teaching/system-process.html
+  - title: io_uring 与 NVMe：什么场景才能吃满硬件
+    slides: /teaching/perf-io_uring_nvme.html
     video: ''
     pdf: ''
     date: ''
-  - title: 实用系统编程-信号与系统调用
-    slides: /teaching/system-sem.html
+  - title: PivCo-Huffman：位平面化的 Huffman 解码
+    slides: /teaching/perf-pivco_huffman.html
     video: ''
     pdf: ''
     date: ''
-  - title: Lab1：getopt 与文件读取
-    slides: /teaching/system-lab1.html
+  - title: VTune 火焰图：看穿被模板遮蔽的热点
+    slides: /teaching/perf-vtune_flame_graph.html
     video: ''
     pdf: ''
     date: ''
-- domain: Storage Systems
+- domain: LLM Inference
   items:
-  - title: 存储系统
-    slides: /teaching/system-storage_system.html
+  - title: 为什么 GPU 99% 的时间在等内存
+    slides: /teaching/kvcache-decode_roofline.html
     video: ''
     pdf: ''
     date: ''
-  - title: SSD 技术深度解析
-    slides: /teaching/ppt-ssd-technology.html
+  - title: KV Cache 淘汰：为什么 LRU 一定失效
+    slides: /teaching/kvcache-kv_eviction.html
     video: ''
     pdf: ''
     date: ''
-  - title: NVMe 协议深度解析
-    slides: /teaching/ppt-nvme-protocol.html
+  - title: Attention Sink：缓存理论解释不了的现象
+    slides: /teaching/kvcache-attention_sink.html
     video: ''
     pdf: ''
     date: ''
-  - title: GPU Direct SSD
-    slides: /teaching/ppt-gpu-direct-ssd.html
+  - title: KV Cache 量化：误差为什么会累积
+    slides: /teaching/kvcache-kv_quantization.html
     video: ''
     pdf: ''
     date: ''
-- domain: Computer Architecture
-  items:
-  - title: CPU 微架构深度解析
-    slides: /teaching/ppt-cpu-microarchitecture.html
+  - title: MLA：把 KV 压进 latent 空间
+    slides: /teaching/kvcache-mla_latent.html
     video: ''
     pdf: ''
     date: ''
-- domain: Embedded Systems
-  items:
-  - title: 嵌入式系统设计
-    slides: /teaching/ppt-embedded-systems.html
+  - title: 怎么科学地证明你的淘汰策略更好
+    slides: /teaching/kvcache-eviction_eval.html
     video: ''
     pdf: ''
     date: ''
@@ -127,8 +123,13 @@
     date: ''
 - domain: Data Structures & Algorithms
   items:
-  - title: 当面试官让你手撕《接雨水》时，你该如何应对？
-    slides: /teaching/ds-algorithm_interview.html
+  - title: 哈夫曼算法与编码
+    slides: /teaching/ds-huffman.html
+    video: ''
+    pdf: ''
+    date: ''
+  - title: 伸展树（Splay Tree）
+    slides: /teaching/ds-splay_tree.html
     video: ''
     pdf: ''
     date: ''
@@ -218,89 +219,6 @@
     date: ''
   - title: 探索C/C++性能优化
     slides: /teaching/cpp-perf.html
-    video: ''
-    pdf: ''
-    date: ''
-- domain: Software Tools
-  items:
-  - title: CMake
-    slides: /teaching/softwaretools-cmake.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: 代码质量
-    slides: /teaching/softwaretools-coverage.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: Git
-    slides: /teaching/softwaretools-git.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: GoogleTest & Catch2
-    slides: /teaching/softwaretools-gtest.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: GCC & Make & Makefile & Ninja
-    slides: /teaching/softwaretools-makefile_and_ninja.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: 性能分析
-    slides: /teaching/softwaretools-perf.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: gdb & valgrind & clang & sanitizer
-    slides: /teaching/softwaretools-sanitizer_and_clang.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: C/C++ 包管理：vcpkg 与 pkg-config
-    slides: /teaching/softwaretools-vcpkg_pkg_config.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: C/C++ 包管理：Conan 与 vcpkg
-    slides: /teaching/tools-conan_vcpkg.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: mdBook-制作自己的电子书
-    slides: /teaching/tools-mdbook.html
-    video: ''
-    pdf: ''
-    date: ''
-- domain: Courses
-  items:
-  - title: COMP2521 Data Structure and Algorithm
-    slides: /teaching/course-comp2521.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: CSSE2310 Computer Systems Principles and Programming
-    slides: /teaching/course-csse2310.html
-    video: ''
-    pdf: ''
-    date: ''
-- domain: Paper Notes
-  items:
-  - title: Flash-VStream
-    slides: /teaching/paper-iccv_2025.html
-    video: ''
-    pdf: ''
-    date: ''
-  - title: ReKV
-    slides: /teaching/paper-iclr_2025.html
-    video: ''
-    pdf: ''
-    date: ''
-- domain: English
-  items:
-  - title: 英语语法（最简单，最实用）
-    slides: /teaching/english-grammar.html
     video: ''
     pdf: ''
     date: ''

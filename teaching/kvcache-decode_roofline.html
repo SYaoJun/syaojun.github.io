@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>为什么 GPU 99% 的时间在等内存</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="gpu-99" class="text-2xl mt-2 font-sans">为什么 GPU 99% 的时间在等内存</h1>
+<h2 id="decode" class="text-xl mt-2 pb-2 font-sans">大模型 decode 的算术强度账本</h2>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">一个对不上的数</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">现象</h2>
+<p class="font-serif my-1">A100 80GB 跑 LLaMA-2-7B，FP16，batch = 1：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nvidia-smi</code> GPU 利用率</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>显存占用</td>
+<td>~14 GB</td>
+</tr>
+<tr>
+<td>输出速度</td>
+<td>30~40 token/s</td>
+</tr>
+<tr>
+<td>算力峰值</td>
+<td>312 TFLOPS</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">如果算力真的用满了，一个 token 只需要：</p>
+<p class="font-serif my-1">[ \frac{2 \times 7 \times 10^9}{312 \times 10^{12}} \approx 45\ \mu s ]</p>
+<p class="font-serif my-1">也就是 <strong>22000 token/s</strong>。</p>
+<p class="font-serif my-1">实际是 30 token/s。<red>差了 700 倍。</red></p></div></div></section><section><div><h2 id="100" class="text-xl mt-2 pb-2 font-sans">利用率 100% 到底在说什么</h2>
+<p class="font-serif my-1"><code>nvidia-smi</code> 的「GPU 利用率」定义是：</p>
+<blockquote>
+<p class="font-serif my-1">在采样周期内，<strong>至少有一个 kernel 在运行</strong>的时间占比。</p>
+</blockquote>
+<p class="font-serif my-1">它不告诉你：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">这个 kernel 在算什么</li>
+<li class="ml-8">SM 里的执行单元有没有活干</li>
+<li class="ml-8">流水线在等什么</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>「忙」和「有用」是两件事。</red></p>
+<p class="font-serif my-1">一个 <code>cudaMemcpy</code> 也能让利用率显示 100%。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">先建立一把尺子</h1></div></div></div></section><section><div><h2 id="roofline" class="text-xl mt-2 pb-2 font-sans">Roofline：两个上限，取小的那个</h2>
+<p class="font-serif my-1">任何 kernel 的性能，被两条线夹住：</p>
+<p class="font-serif my-1">[ \text{性能} \le \min \left( \text{算力峰值},\ \text{带宽} \times \text{算术强度} \right) ]</p>
+<p class="font-serif my-1">其中：</p>
+<p class="font-serif my-1">[ \text{算术强度} = \frac{\text{FLOPs}}{\text{Bytes}} ]</p><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">算术强度低 → 卡在带宽上（memory-bound）</li>
+<li class="ml-8">算术强度高 → 卡在算力上（compute-bound）</li>
+</ul>
+<p class="font-serif my-1">两者相等的那一点，叫 <strong>平衡点</strong>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三张卡的平衡点</h2>
+<p class="font-serif my-1">[ \text{平衡点} = \frac{\text{算力峰值}}{\text{带宽}} ]</p>
+<table>
+<thead>
+<tr>
+<th>GPU</th>
+<th>FP16 算力</th>
+<th>显存带宽</th>
+<th>平衡点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A100 80GB</td>
+<td>312 TFLOPS</td>
+<td>2039 GB/s</td>
+<td><strong>153 FLOP/byte</strong></td>
+</tr>
+<tr>
+<td>H100 SXM</td>
+<td>989 TFLOPS</td>
+<td>3350 GB/s</td>
+<td><strong>295 FLOP/byte</strong></td>
+</tr>
+<tr>
+<td>RTX 4090</td>
+<td>165 TFLOPS</td>
+<td>1008 GB/s</td>
+<td><strong>164 FLOP/byte</strong></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">记住这几个数。后面所有的账，都是拿实际算术强度去和它们比。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="decode" class="text-2xl mt-2 font-sans">算 decode 这笔账</h1></div></div></div></section><section><div><h2 id="token" class="text-xl mt-2 pb-2 font-sans">一个 token 要做多少计算</h2>
+<p class="font-serif my-1">前向传播的浮点运算量，经验公式：</p>
+<p class="font-serif my-1">[ \text{FLOPs} \approx 2 \times P ]</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">乘加算 2 次运算</li>
+<li class="ml-8">7B 模型 ≈ <strong>14 GFLOPs</strong> / token</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这个数字很稳，不同模型结构差异在 20% 以内。</p></div></div></section><section><div><h2 id="token" class="text-xl mt-2 pb-2 font-sans">一个 token 要搬多少数据</h2>
+<p class="font-serif my-1">FP16 下，每个参数 2 字节：</p>
+<p class="font-serif my-1">[ \text{Bytes} = P \times 2 = 7 \times 10^9 \times 2 = 14\ \text{GB} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">关键点：<strong>decode 每生成一个 token，都要把全部权重从显存读进 SM 一遍。</strong></p>
+<p class="font-serif my-1">权重没有任何复用机会——因为一次只算一个 token。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">算算术强度</h2>
+<p class="font-serif my-1">[ \text{AI} = \frac{14 \times 10^9}{14 \times 10^9} = 1\ \text{FLOP/byte} ]</p>
+<p class="font-serif my-1">对比 A100 的平衡点 153：</p>
+<p class="font-serif my-1">[ \frac{1}{153} \approx 0.65\% ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>decode 阶段的算术强度，只有平衡点的 0.65%。</red></p>
+<p class="font-serif my-1">GPU 不是在算，是在<strong>搬</strong>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">换算成时间</h2>
+<p class="font-serif my-1">每生成一个 token，至少要读完 14 GB 权重：</p>
+<p class="font-serif my-1">[ \frac{14\ \text{GB}}{2039\ \text{GB/s}} \approx 6.9\ \text{ms} ]</p>
+<p class="font-serif my-1">理论上限：</p>
+<p class="font-serif my-1">[ \frac{1}{6.9\ \text{ms}} \approx 145\ \text{token/s} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">实际 30~40 token/s。</p>
+<p class="font-serif my-1">剩下的 3~4 倍差距来自：KV cache 读取、kernel launch、采样、Python 开销。<strong>但量级由带宽决定，这个结论不会变。</strong></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="prefill-decode" class="text-2xl mt-2 font-sans">Prefill 和 Decode 是两个世界</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个矩阵，一个向量</h2>
+<table>
+<thead>
+<tr>
+<th/>
+<th>Prefill</th>
+<th>Decode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>$n$ 个 token</td>
+<td>1 个 token</td>
+</tr>
+<tr>
+<td>核心运算</td>
+<td>GEMM（矩阵×矩阵）</td>
+<td>GEMV（矩阵×向量）</td>
+</tr>
+<tr>
+<td>算术强度</td>
+<td>$\approx n$</td>
+<td><strong>1</strong></td>
+</tr>
+<tr>
+<td>瓶颈</td>
+<td>算力</td>
+<td><strong>带宽</strong></td>
+</tr>
+<tr>
+<td>GPU 感受</td>
+<td>干活</td>
+<td>等饭</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">prefill 处理 1000 个 token 时，算术强度约 1000，远超平衡点 153，<strong>算力打满</strong>。</p>
+<p class="font-serif my-1">decode 处理 1 个 token 时，算术强度 1，<strong>带宽打满，算力闲着</strong>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">这个差异带来的所有后果</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">为什么首 token 延迟（TTFT）和后续 token 延迟（TPOT）要分开看</li>
+<li class="ml-8">为什么 PD 分离部署有意义（两种负载该用不同硬件）</li>
+<li class="ml-8">为什么 chunked prefill 是个折衷（把 prefill 切碎，混进 decode 的 batch）</li>
+<li class="ml-8">为什么「吞吐」和「延迟」在这次优化里经常对立</li>
+</ul>
+<p class="font-serif my-1"><red>不理解 prefill/decode 的本质差异，上面每一个概念都只能死记。</red></p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="batch" class="text-2xl mt-2 font-sans">Batch 能救多少</h1></div></div></div></section><section><div><h2 id="batch" class="text-xl mt-2 pb-2 font-sans">Batch 提高算术强度的原理</h2>
+<p class="font-serif my-1">batch = $b$ 时，权重读一次，算 $b$ 个 token：</p>
+<p class="font-serif my-1">[ \text{AI}(b) = \frac{2Pb}{2P} = b\ \text{FLOP/byte} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">算术强度随 batch <strong>线性增长</strong>。</p>
+<p class="font-serif my-1">要让 A100 达到平衡点：</p>
+<p class="font-serif my-1">[ b \approx 153 ]</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">但显存不答应</h2>
+<p class="font-serif my-1">batch 增大，KV cache 同步增大：</p>
+<p class="font-serif my-1">[ \text{KV}(b) = b \times \text{seq} \times 2 \times L \times H \times D \times 2\ \text{bytes} ]</p>
+<p class="font-serif my-1">以 7B 模型（32 层、32 头、128 维、FP16）为例，<strong>每个 token 的 KV cache 是 512 KB</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>上下文长度</th>
+<th>batch=1</th>
+<th>batch=32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4K</td>
+<td>2 GB</td>
+<td>64 GB</td>
+</tr>
+<tr>
+<td>8K</td>
+<td>4 GB</td>
+<td>128 GB</td>
+</tr>
+<tr>
+<td>32K</td>
+<td>16 GB</td>
+<td>512 GB</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>A100 的 80 GB，在 8K 上下文下最多只能开 batch ≈ 16。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">所以真实区间是这样</h2>
+<table>
+<thead>
+<tr>
+<th>batch</th>
+<th>算术强度</th>
+<th>状态</th>
+<th>显存瓶颈</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>带宽饥饿</td>
+<td>无</td>
+</tr>
+<tr>
+<td>16</td>
+<td>16</td>
+<td>仍然带宽瓶颈</td>
+<td>KV 4~64 GB</td>
+</tr>
+<tr>
+<td>153</td>
+<td>153</td>
+<td>刚好到平衡点</td>
+<td>基本放不下</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这就是为什么：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>batching 是最大的吞吐杠杆</strong>，但收益会被 KV cache 吃掉</li>
+<li class="ml-8"><strong>KV cache 压缩/淘汰</strong>不是锦上添花，是让 batch 能加上去的<strong>前置条件</strong></li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">所有优化，都是这一个公式的变形</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一张总表</h2>
+<p class="font-serif my-1">优化手段的本质，只做三件事之一：</p>
+<ol>
+<li class="ml-8">减少 Bytes</li>
+<li class="ml-8">增加复用（等效提高 batch）</li>
+<li class="ml-8">换一条更高的带宽曲线</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>手段</th>
+<th>动了哪一项</th>
+<th>机理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP16 → INT8</td>
+<td>Bytes ↓ 2×</td>
+<td>权重量化</td>
+</tr>
+<tr>
+<td>FP16 → FP8</td>
+<td>Bytes ↓ 2×</td>
+<td>同上，精度更好</td>
+</tr>
+<tr>
+<td>KV cache 量化</td>
+<td>每 token KV ↓ 2~4×</td>
+<td>见 K8</td>
+</tr>
+<tr>
+<td>KV cache 淘汰</td>
+<td>每 token KV ↓ 5~10×</td>
+<td>见 K6</td>
+</tr>
+<tr>
+<td>GQA / MQA</td>
+<td>KV 头数 ↓ 4~8×</td>
+<td>结构性削减</td>
+</tr>
+<tr>
+<td>MLA</td>
+<td>压到 latent 空间</td>
+<td>见 K9</td>
+</tr>
+<tr>
+<td>Continuous batching</td>
+<td>复用 ↑</td>
+<td>见 K10</td>
+</tr>
+<tr>
+<td>投机解码</td>
+<td>复用 ↑ ≈ k 倍</td>
+<td>一次验证 k 个 draft</td>
+</tr>
+<tr>
+<td>PD 分离</td>
+<td>换硬件曲线</td>
+<td>prefill 用算力卡，decode 用带宽卡</td>
+</tr>
+<tr>
+<td>PagedAttention</td>
+<td>复用 ↑（省显存）</td>
+<td>见 K3</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>不要背这些优化。记住那个公式，每一项自己就能推出来。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">投机解码为什么有效</h2>
+<p class="font-serif my-1">一次前向验证 $k$ 个 draft token：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">权重读 <strong>1 次</strong></li>
+<li class="ml-8">计算量 × $k$</li>
+<li class="ml-8">有效算术强度 ≈ $k$</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">所以接受率越高、$k$ 越大，收益越大。</p>
+<p class="font-serif my-1">代价：draft 模型的开销 + 被拒绝的浪费。</p>
+<p class="font-serif my-1"><red>它本质上就是「用一次权重读取，赌多个 token 的算力」。</red></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">怎么实测验证</h1></div></div></div></section><section><div><h2 id="ncu" class="text-xl mt-2 pb-2 font-sans">用 ncu 拿到真实的字节数</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>ncu<span class="w"> </span>--metrics<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>dram__bytes_read.sum,<span class="se">\</span>
+<span class="w">  </span>dram__bytes_write.sum,<span class="se">\</span>
+<span class="w">  </span>sm__throughput.avg.pct_of_peak_sustained_elapsed,<span class="se">\</span>
+<span class="w">  </span>gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-k<span class="w"> </span>regex:gemv<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>python<span class="w"> </span>bench.py
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>dram__bytes_read.sum</code>：实际从 HBM 读了多少字节</li>
+<li class="ml-8"><code>sm__throughput</code>：计算单元的实际占用</li>
+<li class="ml-8"><code>gpu__dram_throughput</code>：带宽的实际占用</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">判断方法极简：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>dram_throughput</code> 接近 100%，<code>sm_throughput</code> 很低 → memory-bound，确认</li>
+<li class="ml-8">两者都低 → 有别的瓶颈（kernel launch、同步、Python）</li>
+</ul></div></div></section><section><div><h2 id="20" class="text-xl mt-2 pb-2 font-sans">一个 20 行的对照实验</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">AutoModelForCausalLM</span><span class="p">,</span> <span class="n">AutoTokenizer</span>
+
+<span class="n">tok</span> <span class="o">=</span> <span class="n">AutoTokenizer</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span><span class="s2">"Qwen/Qwen2.5-7B-Instruct"</span><span class="p">)</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">AutoModelForCausalLM</span><span class="o">.</span><span class="n">from_pretrained</span><span class="p">(</span>
+        <span class="s2">"Qwen/Qwen2.5-7B-Instruct"</span><span class="p">,</span>
+        <span class="n">torch_dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float16</span><span class="p">,</span> <span class="n">device_map</span><span class="o">=</span><span class="s2">"cuda"</span><span class="p">)</span>
+
+<span class="n">ids</span> <span class="o">=</span> <span class="n">tok</span><span class="p">(</span><span class="s2">"hello"</span><span class="p">,</span> <span class="n">return_tensors</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span><span class="o">.</span><span class="n">input_ids</span><span class="o">.</span><span class="n">cuda</span><span class="p">()</span>
+
+<span class="k">for</span> <span class="n">bs</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">32</span><span class="p">):</span>
+    <span class="n">inp</span> <span class="o">=</span> <span class="n">ids</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">bs</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">();</span> <span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="n">m</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">inp</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">do_sample</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+    <span class="n">dt</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"batch=</span><span class="si">{</span><span class="n">bs</span><span class="si">:</span><span class="s2">3d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="mi">128</span><span class="o">*</span><span class="n">bs</span><span class="o">/</span><span class="n">dt</span><span class="si">:</span><span class="s2">8.1f</span><span class="si">}</span><span class="s2"> tok/s  "</span>
+          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mi">128</span><span class="o">*</span><span class="n">bs</span><span class="o">/</span><span class="n">dt</span><span class="o">/</span><span class="n">bs</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2"> tok/s/seq"</span><span class="p">)</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">关键观察：<strong>batch 从 1 涨到 32，总吞吐涨，但每条序列的速度基本不变</strong>。</p>
+<p class="font-serif my-1">这就是 memory-bound 的指纹——共享了一次权重读取。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">三个常见误读</h1></div></div></div></section><section><div><h2 id="gpu-100" class="text-xl mt-2 pb-2 font-sans">误读一：GPU 利用率 100% 说明算力用满</h2>
+<p class="font-serif my-1">错。它只说明有 kernel 在跑。</p>
+<p class="font-serif my-1">要看 <code>sm__throughput</code>（计算单元占用）和 <code>gpu__dram_throughput</code>（带宽占用）。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">decode 的典型读数：<strong>带宽 85%，算力 3%</strong>。</p>
+<p class="font-serif my-1"><red>你不是在训练，你是在用 312 TFLOPS 的卡做内存搬运。</red></p></div></div></section><section><div><h2 id="tokens-batch" class="text-xl mt-2 pb-2 font-sans">误读二：token/s 会随 batch 线性增长</h2>
+<p class="font-serif my-1">只在算术强度远低于平衡点时成立。</p>
+<p class="font-serif my-1">一旦 AI 超过平衡点，继续加 batch 收益迅速衰减，最后被算力卡住。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">而且真实瓶颈会先变成 <strong>KV cache 的显存</strong>，而不是算力。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">误读三：「算力过剩」和「带宽不够」只能选一个</h2>
+<p class="font-serif my-1">它们同时成立，而且是同一件事的两面。</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练</td>
+<td>算力不够，带宽够用</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>算力不够，带宽够用</td>
+</tr>
+<tr>
+<td><strong>Decode（小 batch）</strong></td>
+<td><strong>带宽不够，算力大量闲置</strong></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>同一个 GPU，「算力过剩」和「算力不足」在不同阶段同时存在。</red></p>
+<p class="font-serif my-1">这也是 PD 分离部署的根本理由。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四句话</h2>
+<ol>
+<li class="ml-8"><strong>decode 的算术强度约等于 1 FLOP/byte</strong>，是 A100 平衡点（153）的 0.65%。</li>
+<li class="ml-8"><strong>带宽决定 token/s 的量级</strong>，剩下的差距来自 KV cache、launch、采样开销。</li>
+<li class="ml-8"><strong>batch 线性提高算术强度</strong>，但要到 153 才到平衡点，而 KV cache 先把显存放满了。</li>
+<li class="ml-8"><strong>所有推理优化，都在减少 Bytes、增加复用、换带宽曲线这三件事里。</strong></li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>先用 Roofline 算一遍，再决定优化什么。顺序反了就是在猜。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">和后面几期的关系</h2>
+<table>
+<thead>
+<tr>
+<th>期次</th>
+<th>在解决公式里的哪一项</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K3 PagedAttention</td>
+<td>复用（省显存 → 能加 batch）</td>
+</tr>
+<tr>
+<td>K5 Prefix Cache</td>
+<td>复用（跳过重复 prefill）</td>
+</tr>
+<tr>
+<td>K6 KV 淘汰</td>
+<td>减少 Bytes</td>
+</tr>
+<tr>
+<td>K8 KV 量化</td>
+<td>减少 Bytes</td>
+</tr>
+<tr>
+<td>K10 Continuous Batching</td>
+<td>复用</td>
+</tr>
+<tr>
+<td>K11 PD 分离</td>
+<td>换硬件曲线</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>这一期是地基。后面每一期，都是同一个公式的具体解法。</red></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">动手</h2>
+<ol>
+<li class="ml-8">用手上任意一个开源模型，算出它的「每 token 权重字节数」和理论 token/s 上限，再和实测比。</li>
+<li class="ml-8">修改上面的脚本，把 batch 从 1 扫到 64，画出「总吞吐」和「单序列速度」两条曲线。</li>
+<li class="ml-8">用 <code>ncu</code> 抓一次 decode 的 kernel，确认 <code>dram_throughput</code> 和 <code>sm_throughput</code> 的比值。</li>
+</ol>
+<h2 id="_2" class="text-xl mt-2 pb-2 font-sans">思考</h2>
+<ol>
+<li class="ml-8">为什么 7B 模型在 8K 上下文时，KV cache 的读取量可能超过权重？算出临界点。</li>
+<li class="ml-8">如果 H100 的带宽只提升 1.6 倍，但算力提升 3.2 倍，decode 的瓶颈会变松还是变紧？</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">参考资料</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Williams, Waterman, Patterson. <em>Roofline: An Insightful Visual Performance Model</em>. CACM 2009.</li>
+<li class="ml-8">NVIDIA A100 / H100 Tensor Core GPU Architecture Whitepaper.</li>
+<li class="ml-8">Pope et al. <em>Efficiently Scaling Transformer Inference</em>. MLSys 2023.</li>
+<li class="ml-8">vLLM / TensorRT-LLM 官方性能文档中的实测曲线。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>下一期：PagedAttention 到底解决的是分页，还是预留？</red></p></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="为什么 GPU 99% 的时间在等内存">1</span>
+        
+        <span class="nav-dot" data-h="1" title="一个对不上的数">2</span>
+        
+        <span class="nav-dot" data-h="2" title="先建立一把尺子">3</span>
+        
+        <span class="nav-dot" data-h="3" title="算 decode 这笔账">4</span>
+        
+        <span class="nav-dot" data-h="4" title="Prefill 和 Decode 是两个世界">5</span>
+        
+        <span class="nav-dot" data-h="5" title="Batch 能救多少">6</span>
+        
+        <span class="nav-dot" data-h="6" title="所有优化，都是这一个公式的变形">7</span>
+        
+        <span class="nav-dot" data-h="7" title="怎么实测验证">8</span>
+        
+        <span class="nav-dot" data-h="8" title="三个常见误读">9</span>
+        
+        <span class="nav-dot" data-h="9" title="小结">10</span>
+        
+        <span class="nav-dot" data-h="10" title="练习">11</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>
