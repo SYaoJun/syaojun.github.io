@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>淘汰策略 01 · LRU 的三个盲区</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="01" class="text-2xl mt-2 font-sans">淘汰策略 01</h1>
+<h2 id="0" class="text-xl mt-2 pb-2 font-sans">你的缓存命中率，可能一秒钟掉到 0</h2>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="0" class="text-2xl mt-2 font-sans">先看一个 0% 命中率的缓存</h1></div></div></div></section><section><div><h2 id="1000-1" class="text-xl mt-2 pb-2 font-sans">实验：1000 个槽位，顺序扫 1 万个对象</h2>
+<p class="font-serif my-1">一个再普通不过的 LRU，容量 1000：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">cache</span> <span class="o">=</span> <span class="n">LRU</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="k">for</span> <span class="nb">round</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10_000</span><span class="p">):</span>     <span class="c1"># 顺序扫描</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="ow">or</span> <span class="n">cache</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">load</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+</code></pre></div>
+
+<p class="font-serif my-1">直觉：第二轮开始，所有对象都该命中。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">实际结果：</p>
+<table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>命中率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 轮</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>第 2 轮</td>
+<td><strong>0%</strong></td>
+</tr>
+<tr>
+<td>第 3 轮</td>
+<td><strong>0%</strong></td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1"><red>缓存容量 1000，访问模式完全重复，命中率却是 0。</red></p></div></div></section><section><div><h2 id="bug" class="text-xl mt-2 pb-2 font-sans">这不是 bug</h2>
+<p class="font-serif my-1">LRU 每次访问把对象挪到队头，淘汰队尾。</p>
+<p class="font-serif my-1">扫描 1 万个对象，容量只有 1000：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">第 1 万个对象进来时，第 1 个对象早已被挤出</li>
+<li class="ml-8">第二轮从第 1 个对象开始，它不在缓存里，于是又挤掉一个刚缓存的</li>
+<li class="ml-8"><red>你缓存的是「刚扫描过的一批」，而不是「将要访问的一批」</red></li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这个现象叫 <strong>扫描污染</strong>（scan pollution）。</p>
+<p class="font-serif my-1">它在日志回放、全表扫描、批量导入、向量库重建索引时频繁出现。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="lru" class="text-2xl mt-2 font-sans">LRU 的最小实现</h1></div></div></div></section><section><div><h2 id="ordereddict20" class="text-xl mt-2 pb-2 font-sans">版本一：OrderedDict，20 行</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedDict</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LRU</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">capacity</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span> <span class="o">=</span> <span class="n">capacity</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span> <span class="o">=</span> <span class="n">OrderedDict</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">move_to_end</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">put</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">move_to_end</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">capacity</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">popitem</span><span class="p">(</span><span class="n">last</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>   <span class="c1"># 淘汰队尾</span>
+</code></pre></div>
+
+<p class="font-serif my-1"><code>get</code> 和 <code>put</code> 都是 O(1)。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">但它有两个工业上不能接受的代价：</p>
+<table>
+<thead>
+<tr>
+<th>代价</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每个 key 一个节点</td>
+<td>指针开销比数据本身还大</td>
+</tr>
+<tr>
+<td>每次 get 都改链表</td>
+<td>多线程下必须加锁，热点 key 打爆同一个锁</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1"><red>所以真实系统里，几乎没有「教科书 LRU」。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">版本二：工业实现长什么样</h2>
+<p class="font-serif my-1">手写双向链表 + 哈希表，把节点内联进对象：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Entry</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">key</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">value</span><span class="p">;</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">Entry</span><span class="w"> </span><span class="o">*</span><span class="n">prev</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">;</span><span class="w">   </span><span class="c1">// 侵入式链表</span>
+<span class="p">}</span><span class="w"> </span><span class="n">Entry</span><span class="p">;</span>
+
+<span class="cm">/* get：命中就摘下来挂到队头 */</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">lru_touch</span><span class="p">(</span><span class="n">LRU</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="n">Entry</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">head</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="n">list_remove</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+<span class="w">    </span><span class="n">list_push_front</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">即便如此，<code>lru_touch</code> 仍然是写操作。</p>
+<p class="font-serif my-1">多核机器上，它是一条 cache line 上的原子争用点。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">三个盲区</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">盲区一：扫描污染</h2>
+<table>
+<thead>
+<tr>
+<th>trace</th>
+<th>LRU 命中率</th>
+<th>理论最优（Belady）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zipf α=0.9</td>
+<td>62%</td>
+<td>71%</td>
+</tr>
+<tr>
+<td>顺序扫描</td>
+<td><strong>0%</strong></td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Zipf + 每 10 分钟一次全表扫描</td>
+<td><strong>11%</strong></td>
+<td>58%</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">第三行是真实业务里最常见的形态：</p>
+<blockquote>
+<p class="font-serif my-1">平时的访问是长尾分布，但每隔一段时间来一次批量任务。</p>
+</blockquote><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一次扫描，把 LRU 积累的全部「热数据」冲干净。</p>
+<p class="font-serif my-1"><red>LRU 保护的是「刚刚用过的」，而扫描恰恰让「刚刚用过的」全是垃圾。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">盲区二：不记频率</h2>
+<p class="font-serif my-1">一个对象被访问 1000 次，和被访问 1 次，在 LRU 里没有区别。</p>
+<p class="font-serif my-1">只要有新的访问进来，老热点就会被挤走。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">实验：热点 A 连续访问 1000 次，然后来 1001 个冷对象。</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>第 1001 个冷对象后，A 还在吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LRU</td>
+<td><strong>不在</strong></td>
+</tr>
+<tr>
+<td>LFU</td>
+<td>在</td>
+</tr>
+<tr>
+<td>TinyLFU</td>
+<td>在</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1"><red>LRU 只有「新近性」，没有「频率」。</red></p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">盲区三：突发流量</h2>
+<p class="font-serif my-1">缓存里全是热数据，突然涌入一批一次性请求：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>热数据 1000 个 → 突发 5000 个冷请求 → 再访问热数据
+</code></pre></div>
+
+<p class="font-serif my-1">LRU 会把 5000 个冷对象全部塞进来，挤掉热数据。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这类负载下，命中率会先跌到接近 0，然后缓慢爬升。</p>
+<p class="font-serif my-1"><red>LRU 没有「准入控制」：任何对象都能进，也都能把别人挤出去。</red></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">工程上怎么绕</h1></div></div></div></section><section><div><h2 id="innodb" class="text-xl mt-2 pb-2 font-sans">办法一：分段插入（InnoDB）</h2>
+<p class="font-serif my-1">InnoDB 的 Buffer Pool 不把新页放到队头，而是放到 <strong>5/8 处</strong>：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">前 5/8 是 young 区，真正的热点</li>
+<li class="ml-8">后 3/8 是 old 区，新读进来的页先进这里</li>
+<li class="ml-8">只有 old 区的页被再次访问，才有机会晋升到 young 区</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="na">innodb_old_blocks_pct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">37</span><span class="w">   </span><span class="c1"># old 区占比，默认 3/8 ≈ 37%</span>
+</code></pre></div>
+
+<p class="font-serif my-1"><red>全表扫描读进来的页，只会污染 old 区，不会冲掉 young 区的热点。</red></p></div></section><section><div><h2 id="redis" class="text-xl mt-2 pb-2 font-sans">办法二：近似 + 采样（Redis）</h2>
+<p class="font-serif my-1">Redis 不做真 LRU，它随机采样几个 key，淘汰其中最久未用的：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>maxmemory-samples 5   # 默认值
+</code></pre></div>
+
+<p class="font-serif my-1">每次淘汰只采 5 个 key，放进 16 槽的候选池，选 idle 最大的淘汰。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">好处：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">不需要全局链表，内存零额外开销</li>
+<li class="ml-8">每次淘汰的 CPU 成本可预测</li>
+</ul>
+<p class="font-serif my-1">代价：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">命中率略低于真 LRU（官方数据显示采样 10 时已很接近）</li>
+</ul>
+<p class="font-serif my-1"><red>Redis 用 5 个随机样本，换掉了整条 LRU 链表。</red></p></div></div></section><section><div><h2 id="linux-page-cache" class="text-xl mt-2 pb-2 font-sans">办法三：双链表（Linux Page Cache）</h2>
+<p class="font-serif my-1">内核把页分成 active / inactive 两条链表：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">新页先进 inactive</li>
+<li class="ml-8">inactive 中被再次访问的页，晋升到 active</li>
+<li class="ml-8">淘汰从 inactive 尾部开始</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>新页 → [inactive LRU] → 二次访问 → [active LRU]
+                ↑
+             回收从这里开始
+</code></pre></div>
+
+<p class="font-serif my-1">本质上和 InnoDB 的 midpoint insertion 是同一个思想。</p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">统一压测结果</h1></div></div></div></section><section><div><h2 id="trace" class="text-xl mt-2 pb-2 font-sans">三种典型 trace</h2>
+<table>
+<thead>
+<tr>
+<th>trace</th>
+<th>LRU</th>
+<th>FIFO</th>
+<th>随机</th>
+<th>MRU</th>
+<th>Belady</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zipf α=0.9</td>
+<td>62%</td>
+<td>55%</td>
+<td>41%</td>
+<td>30%</td>
+<td>71%</td>
+</tr>
+<tr>
+<td>顺序扫描</td>
+<td>0%</td>
+<td>0%</td>
+<td>0%</td>
+<td><strong>99%</strong></td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Zipf + 周期扫描</td>
+<td>11%</td>
+<td>25%</td>
+<td>9%</td>
+<td>32%</td>
+<td>58%</td>
+</tr>
+</tbody>
+</table>
+<p class="font-serif my-1">容量：总对象数的 1%。数据为可复现示例 trace，脚本见本期配套代码。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">两个反直觉的结论：</p>
+<ol>
+<li class="ml-8"><red>扫描负载下，MRU 几乎满分，LRU 是 0</red></li>
+<li class="ml-8">周期扫描负载下，最土的 FIFO 反而比 LRU 高 14 个点</li>
+</ol></div></div></section><section><div><h2 id="fifo" class="text-xl mt-2 pb-2 font-sans">为什么 FIFO 能赢</h2>
+<p class="font-serif my-1">FIFO 不响应访问，只按进入顺序淘汰。</p>
+<p class="font-serif my-1">扫描流量进入后，同样会挤走老数据——但它没有「把刚访问的挪到队头」这个动作。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">结论不是「FIFO 更好」，而是：</p>
+<p class="font-serif my-1"><red>没有普适的淘汰策略，只有匹配负载的淘汰策略。</red></p>
+<p class="font-serif my-1">这也是这一整个系列要讲清楚的事。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">本期小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个盲区</h2>
+<table>
+<thead>
+<tr>
+<th>盲区</th>
+<th>根因</th>
+<th>工业解法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>扫描污染</td>
+<td>新近性被扫描主导</td>
+<td>分段插入、准入控制</td>
+</tr>
+<tr>
+<td>不记频率</td>
+<td>只有 recency，没有 frequency</td>
+<td>LFU / TinyLFU</td>
+</tr>
+<tr>
+<td>突发流量</td>
+<td>无准入</td>
+<td>window 区、TinyLFU 过滤器</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">下期预告</h2>
+<p class="font-serif my-1">既然 LRU 不记频率，那就把频率记下来。</p>
+<p class="font-serif my-1">问题是：<strong>每个 key 记一个计数器，内存扛不住</strong>。</p>
+<p class="font-serif my-1">下期讲 TinyLFU 怎么用 4 bit 记频率，以及它在 Caffeine 里的真实参数。</p></div><div class="fragment" data-fragment-index="2"><blockquote>
+<p class="font-serif my-1">本期代码与 trace 生成脚本：<code>labs/eviction/01_lru/</code></p>
+</blockquote></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="淘汰策略 01">1</span>
+        
+        <span class="nav-dot" data-h="1" title="先看一个 0% 命中率的缓存">2</span>
+        
+        <span class="nav-dot" data-h="2" title="LRU 的最小实现">3</span>
+        
+        <span class="nav-dot" data-h="3" title="三个盲区">4</span>
+        
+        <span class="nav-dot" data-h="4" title="工程上怎么绕">5</span>
+        
+        <span class="nav-dot" data-h="5" title="统一压测结果">6</span>
+        
+        <span class="nav-dot" data-h="6" title="本期小结">7</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>
