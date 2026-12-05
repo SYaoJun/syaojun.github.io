@@ -1,12 +1,12 @@
 ---
 layout: page
 title: Yao Jun's Courses
-description: CMU 15-445/645 Database Systems course video resources, organized by semester.
+description: Course pages and lecture lists, grouped by course.
 show_sidebar: true
 ---
 
 <h1>Courses</h1>
-<p>CMU 15-445/645 Database Systems course video resources, organized by semester.</p>
+<p>Course pages and lecture lists, grouped by course.</p>
 
 <div class="info">
   &#x1F517; Quick Links:
@@ -14,18 +14,41 @@ show_sidebar: true
   <a href="https://15445.courses.cs.cmu.edu/fall2025/" target="_blank" rel="noopener">CMU Official Course Page</a>
 </div>
 
-<h2 id="semester-list">Semesters</h2>
-<div class="course-grid">
-  {% for s in site.data.semesters %}
-  <div class="course-card">
-    <div class="course-head">
-      <h3>{{ s.en }}</h3>
-      <span class="course-tag">Database</span>
-    </div>
-    <p class="course-desc">{{ s.en_desc }}</p>
-    <p class="course-links">
-      <a class="btn btn-sm" href="{{ s.url | relative_url }}">View Course &rarr;</a>
-    </p>
-  </div>
-  {% endfor %}
+{% comment %}
+  semesters.yml 是一张扁平表，这里按 course 分组，渲染成与 Category 页一致的
+  “分组标题 + 表格”布局；分组顺序沿用各课程首次出现的顺序。
+{% endcomment %}
+{% assign groups = site.data.semesters | group_by: "course" %}
+{% for group in groups %}
+{% assign first = group.items | first %}
+<h2 id="course-{{ group.name | slugify }}" class="teaching-domain">{{ first.course_name }}</h2>
+<div class="table-scroll">
+  <table class="teaching-table">
+    <thead>
+      <tr>
+        <th scope="col">Title</th>
+        <th scope="col" class="col-links">Lectures</th>
+        <th scope="col" class="col-links">Official</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in group.items %}
+      {% assign lectures = site.data.lectures | where: "slug", s.slug | first %}
+      {% assign count = lectures.items.size | default: 0 %}
+      <tr>
+        <td>
+          <a href="{{ s.url | relative_url }}">{{ s.en | escape }}</a>
+          <div class="row-desc">{{ s.en_desc | escape }}</div>
+        </td>
+        <td class="col-links">
+          {% if count > 0 %}<a href="{{ s.url | relative_url }}">{{ count }} lectures</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+        </td>
+        <td class="col-links">
+          <a href="{{ s.course_url }}" target="_blank" rel="noopener">Official</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
+{% endfor %}

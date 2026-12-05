@@ -4,6 +4,7 @@
   url: /lectures-2022-fall.html
   course_url: https://15445.courses.cs.cmu.edu/fall2022/
   course: cmu15445
+  course_name: CMU 15-445/645 Database Systems
   desc: CMU 15-445/645 Fall 2022 semester course.
   en_desc: CMU 15-445/645 Database Systems, Fall 2022.
 
@@ -13,6 +14,7 @@
   url: /lectures-2023-spring.html
   course_url: https://15445.courses.cs.cmu.edu/spring2023/
   course: cmu15445
+  course_name: CMU 15-445/645 Database Systems
   desc: CMU 15-445/645 Spring 2023 semester course.
   en_desc: CMU 15-445/645 Database Systems, Spring 2023.
 
@@ -22,5 +24,6 @@
   url: /csse2310-2026-s1.html
   course_url: https://my.uq.edu.au/programs-courses/course.html?course_code=CSSE2310
   course: uq-csse2310
+  course_name: UQ CSSE2310 Computer Systems
   desc: "UQ CSSE2310 Computer Systems Principles & Programming (2026 Semester 1)."
   en_desc: "UQ CSSE2310 Computer Systems Principles & Programming, Semester 1 2026."
