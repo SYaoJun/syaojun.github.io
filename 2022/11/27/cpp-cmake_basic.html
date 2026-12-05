@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMake与动态库</title>
+<meta name="description" content="视频文字版：CMake与动态库">
+<link rel="icon" type="image/jpeg" href="/assets/head.jpg">
+<link rel="stylesheet" href="/assets/style.css">
+
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="site-header">
+  <div class="header-inner">
+    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </button>
+    <nav class="header-nav">
+      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/lectures.html">Courses</a>
+      <a class="header-nav-link" href="/teaching.html">Teaching</a>
+      <a class="header-nav-link" href="/category.html">Category</a>
+      <a class="header-nav-link active" href="/blogs.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+
+  
+
+  <main class="main-content no-sidebar" id="main-content">
+    <div class="content-wrap">
+      <article class="blog-post">
+  <header class="blog-post-header">
+    <h1>CMake与动态库</h1>
+    <time class="blog-post-date" datetime="2022-11-27T00:00:00+08:00">
+      2022-11-27
+    </time>
+  </header>
+
+  <div class="blog-post-content">
+    <div class="note-source">
+  <strong>视频文字版</strong> &middot;
+  <a href="/teaching/cpp-cmake_basic.html">配套幻灯片</a> &middot;
+  <a href="https://www.bilibili.com/video/BV1cD4y1v7by" target="_blank" rel="noopener">Bilibili 视频</a>
+</div>
+
+<h2>CMake与动态库</h2>
+
+<div class="note-slide">
+<div align="center"> <img src="/teaching/static/img/a8f96b59a09a2148.jpg" /></div>
+
+<p><a href="https://space.bilibili.com/30639161">@我不是匠人</a></p>
+</div>
+
+<h2>大纲</h2>
+
+<div class="note-slide">
+<ul>
+<li>CMake概述</li>
+<li>动态库和静态库</li>
+<li>GoogleTest</li>
+</ul>
+</div>
+
+<h2>CMake概述</h2>
+
+<div class="note-slide">
+<ul>
+<li>开源</li>
+<li>跨平台</li>
+<li>构建C++</li>
+<li>简化Makefile</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<div align="center"> </div>
+</div>
+
+<h2>快速使用</h2>
+
+<div class="note-slide">
+<pre><code class="language-cmake"># cmake至少3.16以上
+cmake_minimum_required(VERSION 3.16)
+# 工程名
+project(cmake_study)
+# 设置C++版本
+set(CMAKE_CXX_STANDARD 14)
+# 可执行文件
+add_executable(main main.cpp)
+</code></pre>
+</div>
+
+<h2>子目录嵌套</h2>
+
+<div class="note-slide">
+<pre><code class="language-cmake">add_subdirectory(libhello)
+</code></pre>
+</div>
+
+<h2>动态库</h2>
+
+<div class="note-slide">
+<pre><code class="language-cmake"># 生成
+add_library(hello SHARED hello.cpp hello.h)
+# 使用
+target_link_libraries(MY_EXE hello)
+</code></pre>
+</div>
+
+<h2>静态库</h2>
+
+<div class="note-slide">
+<pre><code class="language-cmake"># 生成
+add_library(world STATIC hello.cpp hello.h)
+# 使用
+link_libraries(world)
+</code></pre>
+</div>
+
+<h2>目录结构</h2>
+
+<div class="note-slide">
+<pre><code class="language-shell">src
+├── CMakeLists.txt
+├── libhello
+│   ├── CMakeLists.txt
+│   ├── hello.cpp
+│   └── hello.h
+├── main.cpp
+└── simple_test.cpp
+
+</code></pre>
+</div>
+
+<h2>致谢</h2>
+
+<div class="note-slide">
+<ul>
+<li>感谢大家的给我的建议！</li>
+<li>求一键三连！</li>
+</ul>
+</div>
+
+  </div>
+</article>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+  <p>© <span id="current-year"></span> Yao Jun · LLM</p>
+</footer>
+
+
+  <script src="/assets/main.js"></script>
+</body>
+</html>

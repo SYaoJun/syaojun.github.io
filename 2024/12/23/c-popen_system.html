@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>system()、popen() 与进程创建</title>
+<meta name="description" content="视频文字版：system()、popen() 与进程创建">
+<link rel="icon" type="image/jpeg" href="/assets/head.jpg">
+<link rel="stylesheet" href="/assets/style.css">
+
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="site-header">
+  <div class="header-inner">
+    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </button>
+    <nav class="header-nav">
+      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/lectures.html">Courses</a>
+      <a class="header-nav-link" href="/teaching.html">Teaching</a>
+      <a class="header-nav-link" href="/category.html">Category</a>
+      <a class="header-nav-link active" href="/blogs.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+
+  
+
+  <main class="main-content no-sidebar" id="main-content">
+    <div class="content-wrap">
+      <article class="blog-post">
+  <header class="blog-post-header">
+    <h1>system()、popen() 与进程创建</h1>
+    <time class="blog-post-date" datetime="2024-12-23T00:00:00+08:00">
+      2024-12-23
+    </time>
+  </header>
+
+  <div class="blog-post-content">
+    <div class="note-source">
+  <strong>视频文字版</strong> &middot;
+  <a href="/teaching/c-popen_system.html">配套幻灯片</a> &middot;
+  <a href="https://www.bilibili.com/video/BV1u6CVYKEyq" target="_blank" rel="noopener">Bilibili 视频</a>
+</div>
+
+<h2>计算机系统编程</h2>
+
+<div class="note-slide">
+<blockquote>
+<p>C代码中执行shell命令</p>
+</blockquote>
+</div>
+
+<h2>目录</h2>
+
+<div class="note-slide">
+<ul>
+<li>system()</li>
+<li>popen()</li>
+<li>fork()</li>
+<li>exec()</li>
+<li>pipe()</li>
+</ul>
+</div>
+
+<h2>system()</h2>
+
+<div class="note-slide">
+<ul>
+<li>system()函数是C语言中一个非常常用的函数，它用于执行一个shell命令。</li>
+</ul>
+<pre><code class="language-c">int main(int argc, char *argv[]) {
+    int status = system("ls -l");
+    if(status != -1){
+        puts("execute success");
+    }else{
+        puts("execute failed");
+    }
+    return 0;
+}
+</code></pre>
+</div>
+
+<h2>popen()</h2>
+
+<div class="note-slide">
+<ul>
+<li>该函数用于创建一个管道，通过管道可以执行一个shell命令。</li>
+<li>该函数返回一个文件指针，该文件指针指向管道的读端。</li>
+</ul>
+<pre><code class="language-c">// 主进程结果写入管道给子进程
+FILE *fp = popen("ls -l", "w");
+// 主进程读取子进程的结果
+FILE *fp = popen("ls -l", "r");
+</code></pre>
+</div>
+
+<h2>fork() + exec() + pipe()</h2>
+
+<div class="note-slide">
+<ul>
+<li>当需要执行更详细的实现，就要手动实现这些函数之间的调用关系。</li>
+</ul>
+<pre><code class="language-c">pipe(myPipe);
+pid = fork();
+if (pid == 0) {
+  // child process
+} else {
+  // parent process
+} 
+</code></pre>
+</div>
+
+<h2>总结</h2>
+
+<div class="note-slide">
+<ul>
+<li>system()直接执行shell命令</li>
+<li>popen()通过管道执行，可进行读写。</li>
+<li>更丰富的父子进程交互需要使用fork()和exec()函数实现。</li>
+</ul>
+</div>
+
+  </div>
+</article>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+  <p>© <span id="current-year"></span> Yao Jun · LLM</p>
+</footer>
+
+
+  <script src="/assets/main.js"></script>
+</body>
+</html>

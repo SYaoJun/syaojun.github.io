@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zvec 向量数据库</title>
+<meta name="description" content="视频文字版：Zvec 向量数据库">
+<link rel="icon" type="image/jpeg" href="/assets/head.jpg">
+<link rel="stylesheet" href="/assets/style.css">
+
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="site-header">
+  <div class="header-inner">
+    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </button>
+    <nav class="header-nav">
+      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/lectures.html">Courses</a>
+      <a class="header-nav-link" href="/teaching.html">Teaching</a>
+      <a class="header-nav-link" href="/category.html">Category</a>
+      <a class="header-nav-link active" href="/blogs.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+
+  
+
+  <main class="main-content no-sidebar" id="main-content">
+    <div class="content-wrap">
+      <article class="blog-post">
+  <header class="blog-post-header">
+    <h1>Zvec 向量数据库</h1>
+    <time class="blog-post-date" datetime="2026-02-04T00:00:00+08:00">
+      2026-02-04
+    </time>
+  </header>
+
+  <div class="blog-post-content">
+    <div class="note-source">
+  <strong>视频文字版</strong> &middot;
+  <a href="/teaching/db-zvec.html">配套幻灯片</a> &middot;
+  <a href="https://www.bilibili.com/video/BV1cxffB2EKd" target="_blank" rel="noopener">Bilibili 视频</a>
+</div>
+
+<h2>C++源码编译安装</h2>
+
+<div class="note-slide">
+<div align="center"> <img src="./img/github_logo_1.svg" /></div>
+
+
+</div>
+
+<h2>zvec 简介</h2>
+
+<div class="note-slide">
+<ul>
+<li>C++</li>
+<li>阿里开源</li>
+<li>轻量级嵌入式向量数据库</li>
+<li>专为端侧设计</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<div align="center"> <img src="./img/qps-10M.4793d110.svg" /></div>
+
+<p>更多信息参考 <a href="https://zvec.org/en/">zvec官网</a></p>
+</div>
+
+<h2>MacOS/Linux安装命令</h2>
+
+<div class="note-slide">
+<ul>
+<li>获取依赖库</li>
+</ul>
+<pre><code class="language-sh">git clone https://github.com/alibaba/zvec.git
+git submodule update --init --recursive
+</code></pre>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>一键编译</li>
+</ul>
+<pre><code class="language-sh">python3.12 -m venv xenv312
+source xenv312/bin/activate
+pip install -e ".[dev]"
+python3 -c "import zvec; print('Success!')"
+</code></pre>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>古法编译</li>
+</ul>
+<pre><code class="language-sh">cmake -B build -DBUILD_PYTHON_BINDINGS=ON -DBUILD_TOOLS=OFF
+</code></pre>
+<pre><code>lib/_zvec.cpython-312-darwin.so
+</code></pre>
+</div>
+
+<h2>注意事项</h2>
+
+<div class="note-slide">
+<ul>
+<li>CMake &gt;= 3.26</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>63%</li>
+<li>boost-1.88.0-cmake.tar.gz 库可以手动下载避免卡住</li>
+</ul>
+<pre><code class="language-cpp">https://github.com/boostorg/boost/releases/download/boost-1.88.0/boost-1.88.0-cmake.tar.gz
+</code></pre>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>编译与运行单测</li>
+</ul>
+<pre><code class="language-sh">ninja hnsw_sparse_builder_test  
+./bin/hnsw_sparse_builder_test 
+</code></pre>
+</div>
+
+<div class="note-slide">
+<pre><code># 单元测试
+pytest python/tests/ -v
+# 覆盖率
+pytest python/tests/ --cov=zvec --cov-report=term-missing
+</code></pre>
+</div>
+
+<h2>PR相关</h2>
+
+<div class="note-slide">
+<ul>
+<li>代码格式化检查和修复</li>
+</ul>
+<pre><code class="language-sh">pip install pre-commit 
+pre-commit run
+</code></pre>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>可以通过运行单测保证没有影响功能</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<h5>🤔</h5>
+<ul>
+<li>欢迎在评论区留言</li>
+<li>说说你对 zvec 的看法</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<h5>👋</h5>
+<ul>
+<li>点赞，关注，收藏。</li>
+<li>全网ID：我不是匠人</li>
+</ul>
+</div>
+
+  </div>
+</article>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+  <p>© <span id="current-year"></span> Yao Jun · LLM</p>
+</footer>
+
+
+  <script src="/assets/main.js"></script>
+</body>
+</html>

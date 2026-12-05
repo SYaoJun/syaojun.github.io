@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fork() 的常见误解</title>
+<meta name="description" content="视频文字版：fork() 的常见误解">
+<link rel="icon" type="image/jpeg" href="/assets/head.jpg">
+<link rel="stylesheet" href="/assets/style.css">
+
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <header class="site-header">
+  <div class="header-inner">
+    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </button>
+    <nav class="header-nav">
+      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/lectures.html">Courses</a>
+      <a class="header-nav-link" href="/teaching.html">Teaching</a>
+      <a class="header-nav-link" href="/category.html">Category</a>
+      <a class="header-nav-link active" href="/blogs.html">Blog</a>
+    </nav>
+  </div>
+</header>
+
+
+  
+
+  <main class="main-content no-sidebar" id="main-content">
+    <div class="content-wrap">
+      <article class="blog-post">
+  <header class="blog-post-header">
+    <h1>fork() 的常见误解</h1>
+    <time class="blog-post-date" datetime="2024-12-09T00:00:00+08:00">
+      2024-12-09
+    </time>
+  </header>
+
+  <div class="blog-post-content">
+    <div class="note-source">
+  <strong>视频文字版</strong> &middot;
+  <a href="/teaching/c-fork.html">配套幻灯片</a> &middot;
+  <a href="https://www.bilibili.com/video/BV1nvqTYXEtF" target="_blank" rel="noopener">Bilibili 视频</a>
+</div>
+
+<h2>面试官😓：</h2>
+
+<div class="note-slide">
+<h3>你们老师就是这样教的fork()？</h3>
+<div align="center"> <img src="/teaching/static/img/bcbffbe9a47a81e1.jpg" /></div>
+</div>
+
+<div class="note-slide">
+<div align="center"> <img src="/teaching/static/img/13667560ba368600.png" /></div>
+</div>
+
+<h2>改写代码</h2>
+
+<div class="note-slide">
+<pre><code class="language-c">fork();
+printf("Hello\n");
+fork();
+printf("Hello\n");
+</code></pre>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>如何直观地分析进程数量和行为呢？</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<div align="center"> <img src="/teaching/static/img/e3b3e620e25d495d.jpg" /></div>
+</div>
+
+<h2>进程图</h2>
+
+<div class="note-slide">
+<ul>
+<li>横线表示一个进程的生命线</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>遇到fork()就分叉出一个新进程</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<div align="center"> <img src="/teaching/static/img/a93bb382e461256c.png" /></div>
+</div>
+
+<h2>你的答案是什么?</h2>
+
+<h2>因为题目描述有问题！</h2>
+
+<div class="note-slide">
+<ul>
+<li>Hello<strong>最多</strong>打印几次?</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>Hello<strong>最少</strong>打印几次?</li>
+</ul>
+</div>
+
+<h2>缓存与刷新</h2>
+
+<div class="note-slide">
+<ul>
+<li>由于fork()时，父进程还未刷新，而子进程又拷贝了父进程的缓冲区，所以出现了多次打印。</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>fflush()可以强制刷新缓冲区。</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>setvbuf()可以设置无缓冲。</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<pre><code>setvbuf(stdout, NULL, _IONBF, 0);
+setbuf(stdout, NULL);
+fflush(stdout);  // 刷新缓冲区
+</code></pre>
+</div>
+
+<h2>扩展</h2>
+
+<div class="note-slide">
+<ul>
+<li>下面的代码最多打印多少个G?</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<div align="center"> <img src="/teaching/static/img/72b4c0359f438b17.png" /></div>
+</div>
+
+<h2>其他</h2>
+
+<div class="note-slide">
+<pre><code class="language-bash">export LD_PRELOAD=/usr/lib/coreutils/libstdbuf.so
+export _STDBUF_O=0
+</code></pre>
+</div>
+
+<h2>什么情况下会产生SIGPIPE?</h2>
+
+<div class="note-slide">
+<ul>
+<li>往已经关闭的管道中写入数据。</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>向没有打开读端的管道写入数据</li>
+</ul>
+</div>
+
+<div class="note-slide">
+<ul>
+<li>向已经关闭的管道或套接字写入数据：如果一个进程向一个已经关闭的管道或套接字写入数据，系统会产生 SIGPIPE 信号。</li>
+</ul>
+</div>
+
+  </div>
+</article>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+  <p>© <span id="current-year"></span> Yao Jun · LLM</p>
+</footer>
+
+
+  <script src="/assets/main.js"></script>
+</body>
+</html>
