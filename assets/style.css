@@ -132,6 +132,50 @@ body {
   font-weight: 600;
 }
 
+/* ---------- 语言切换 ---------- */
+.lang-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--header-text);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.lang-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.lang-toggle:hover {
+  background: #f0f0f0;
+  color: var(--link-color);
+  border-color: var(--link-color);
+}
+.lang-toggle:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+/* ---------- 中英两套正文 ---------- */
+/* 默认中文：页面源码里 html[data-lang="zh"]，i18n.js 在 <head> 里先读缓存再改。
+   设了 data-lang-block 的块只显示当前语言那一份，没设的（如纯专有名词）两种语言共用。
+   注意：_includes/head.html 里有一份同样的内联规则作关键样式，改这里记得同步。 */
+[data-lang-block] {
+  display: none !important;
+}
+html[data-lang="zh"] [data-lang-block="zh"],
+html[data-lang="en"] [data-lang-block="en"] {
+  display: revert !important;
+}
+
 .menu-toggle {
   display: none;
   background: none;
@@ -714,7 +758,6 @@ tbody tr.current-week:hover td {
   color: #1a1a1a;
 }
 .profile-name-accent {
-  font-style: italic;
   font-weight: 700;
   /* 暗金渐变的字色高亮：暖黑到哑光古铜 */
   background: linear-gradient(120deg, #26231f 0%, #6b5636 55%, #a98b52 100%);

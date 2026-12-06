@@ -1,29 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>关于课程 | CMU 15-445 数据库系统</title>
+
+
+<title data-title-zh="关于课程 | CMU 15-445 数据库系统" data-title-en="About | CMU 15-445 Database Systems">关于课程 | CMU 15-445 数据库系统</title>
 <meta name="description" content="CMU 15-445/645 数据库系统课程介绍、讲师信息、课程大纲与 FAQ。">
 <link rel="icon" type="image/jpeg" href="/assets/head.jpg">
 <link rel="stylesheet" href="/assets/style.css">
 
+<style>
+  [data-lang-block] { display: none !important; }
+  html[data-lang="zh"] [data-lang-block="zh"],
+  html[data-lang="en"] [data-lang-block="en"] { display: revert !important; }
+</style>
+<script src="/assets/i18n-data.js"></script>
+<script src="/assets/i18n.js"></script>
+
 </head>
 <body>
-  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_link">跳到主要内容</a>
 
   <header class="site-header">
   <div class="header-inner">
-    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+    <button class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" data-i18n-aria="menu_toggle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
     </button>
     <nav class="header-nav">
-      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/" data-i18n="nav_home">首页</a>
       
-      <a class="header-nav-link" href="/teaching.html">Teaching</a>
-      <a class="header-nav-link" href="/category.html">Category</a>
-      <a class="header-nav-link" href="/blogs.html">Blog</a>
+      <a class="header-nav-link" href="/teaching.html" data-i18n="nav_teaching">教学</a>
+      <a class="header-nav-link" href="/category.html" data-i18n="nav_category">分类</a>
+      <a class="header-nav-link" href="/blogs.html" data-i18n="nav_blog">博客</a>
     </nav>
+    <button class="lang-toggle" type="button" data-lang-toggle aria-label="切换到英文">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35c-.62-.69-1.26-1.54-1.85-2.54H5.07c.73 1.36 1.63 2.65 2.68 3.82l-.92.91-1.6 1.59L6.65 16l2.52-2.52 1.56 1.56.03-.03.03.03L12.87 15.07zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>
+      <span data-lang-toggle-text>EN</span>
+    </button>
   </div>
 </header>
 
@@ -32,7 +46,8 @@
 
   <main class="main-content no-sidebar" id="main-content">
     <div class="content-wrap">
-      <h1>About · 关于课程</h1>
+      <div data-lang-block="zh">
+<h1>About · 关于课程</h1>
 
 <h2>课程简介</h2>
 <p><strong>CMU 15-445/645: Introduction to Database Systems（数据库系统导论）</strong> 是卡内基梅隆大学（CMU）计算机科学系最著名的课程之一，
@@ -76,6 +91,60 @@
 <p>中英双语文档在 <a href="#" target="_blank" rel="noopener" title="待补充">飞书文档</a>，详见<a href="/lectures.html">讲座与视频</a>页。</p>
 <h3>可以拿到作业和项目做吗？</h3>
 <p>课程开放期间注册即可获得作业与项目；课程结束后部分材料仍公开。详见 <a href="/lectures.html">讲座与视频</a> 页。</p>
+</div>
+
+<div data-lang-block="en">
+<h1>About the Course</h1>
+
+<h2>Overview</h2>
+<p><strong>CMU 15-445/645: Introduction to Database Systems</strong> is one of the best-known courses in Carnegie Mellon University's
+  Computer Science Department, taught by <a href="https://db.cs.cmu.edu/people/pavlo/" target="_blank" rel="noopener">Andy Pavlo</a>,
+  and is widely regarded as the best introduction to database systems available.</p>
+<p>The course presents the design and internal implementation of relational database management systems (DBMS) from a computer
+  science perspective: storage engines (files, pages, buffer pool), indexing (hash tables, B+ trees), query execution and
+  optimization (sorting, joins, operators, optimizer), transaction processing (concurrency control, locking, MVCC), database
+  recovery (logging, crash recovery) and distributed databases.</p>
+
+<h2>Course Information (Fall 2025)</h2>
+<table>
+  <tbody>
+    <tr><td><strong>Schedule</strong></td><td>August 25 – December 3, 2025 (Mon / Wed)</td></tr>
+    <tr><td><strong>Instructor</strong></td><td>Andy Pavlo</td></tr>
+    <tr><td><strong>Textbook</strong></td><td>Database System Concepts (7th Edition)</td></tr>
+    <tr><td><strong>Language</strong></td><td>C++17 (Bustub database system)</td></tr>
+    <tr><td><strong>Grading</strong></td><td>5 programming projects (40%) + 6 homeworks (10%) + midterm (20%) + final (30%)</td></tr>
+    <tr><td><strong>Discussion</strong></td><td><a href="https://piazza.com/" target="_blank" rel="noopener">Piazza</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Syllabus</h2>
+<ul>
+  <li><strong>Foundations &amp; SQL (#01-02)</strong>: relational model, relational algebra, modern SQL</li>
+  <li><strong>Storage &amp; Indexing (#03-10)</strong>: storage layout, buffer pool, LSM trees, column stores, hash tables, B+ trees, index concurrency control</li>
+  <li><strong>Query Processing (#11-16)</strong>: sorting and aggregation, join algorithms, query execution, parallel execution, query optimization</li>
+  <li><strong>Transactions &amp; Recovery (#17-22)</strong>: concurrency control theory, 2PL, timestamp ordering, MVCC, logging and recovery</li>
+  <li><strong>Distributed Systems (#23-25)</strong>: distributed databases, OLTP/OLAP systems, final review</li>
+</ul>
+
+<h2>About This Site</h2>
+<p>This is an unofficial <strong>learning-resource hub</strong> that makes the CMU 15-445 material easier to follow: a full course
+  calendar, lecture video entries (official YouTube / Feishu docs) and project walkthroughs.</p>
+<div class="info">
+  ℹ️ This site is not affiliated with Carnegie Mellon University. All course materials are copyrighted by
+  <a href="https://db.cs.cmu.edu/" target="_blank" rel="noopener">CMU</a>, and videos belong to their authors.
+</div>
+
+<h2>FAQ</h2>
+<h3>What background do I need?</h3>
+<p>C++ or at least one systems programming language, plus basic data structures (trees, hash tables) and operating-system
+  memory management concepts.</p>
+<h3>Where can I watch the lectures?</h3>
+<p>The bilingual notes live in <a href="#" target="_blank" rel="noopener" title="TBD">Feishu Docs</a>; see the
+  <a href="/lectures.html">Courses</a> page for details.</p>
+<h3>Can I work on the assignments and projects?</h3>
+<p>Registered students get them while the course runs; some material stays public afterwards. See the
+  <a href="/lectures.html">Courses</a> page.</p>
+</div>
 
 
     </div>

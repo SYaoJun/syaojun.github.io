@@ -1,29 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Category</title>
-<meta name="description" content="Course videos, slides, and PDFs organized by domain.">
+
+
+<title data-title-zh="分类" data-title-en="Category">分类</title>
+<meta name="description" content="课程视频、课件与讲义，按领域分组。">
 <link rel="icon" type="image/jpeg" href="/assets/head.jpg">
 <link rel="stylesheet" href="/assets/style.css">
 
+<style>
+  [data-lang-block] { display: none !important; }
+  html[data-lang="zh"] [data-lang-block="zh"],
+  html[data-lang="en"] [data-lang-block="en"] { display: revert !important; }
+</style>
+<script src="/assets/i18n-data.js"></script>
+<script src="/assets/i18n.js"></script>
+
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_link">跳到主要内容</a>
 
   <header class="site-header">
   <div class="header-inner">
-    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+    <button class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" data-i18n-aria="menu_toggle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
     </button>
     <nav class="header-nav">
-      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/" data-i18n="nav_home">首页</a>
       
-      <a class="header-nav-link" href="/teaching.html">Teaching</a>
-      <a class="header-nav-link active" href="/category.html">Category</a>
-      <a class="header-nav-link" href="/blogs.html">Blog</a>
+      <a class="header-nav-link" href="/teaching.html" data-i18n="nav_teaching">教学</a>
+      <a class="header-nav-link active" href="/category.html" data-i18n="nav_category">分类</a>
+      <a class="header-nav-link" href="/blogs.html" data-i18n="nav_blog">博客</a>
     </nav>
+    <button class="lang-toggle" type="button" data-lang-toggle aria-label="切换到英文">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35c-.62-.69-1.26-1.54-1.85-2.54H5.07c.73 1.36 1.63 2.65 2.68 3.82l-.92.91-1.6 1.59L6.65 16l2.52-2.52 1.56 1.56.03-.03.03.03L12.87 15.07zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>
+      <span data-lang-toggle-text>EN</span>
+    </button>
   </div>
 </header>
 
@@ -32,14 +46,11 @@
 
   <main class="main-content no-sidebar" id="main-content">
     <div class="content-wrap">
-      <h1>Category</h1>
-<p class="page-intro">
-  Course videos, slides, and PDFs, organized by domain. For the latest
-  uploads, see <a href="/teaching.html">Teaching</a>.
-</p>
+      <h1 data-i18n="category_title">分类</h1>
+<p class="page-intro" data-i18n="category_intro">课程视频、课件与讲义，按领域分组。最新上传见「教学」页。</p>
 
 <div class="info">
-  &#x1F517; Channels:
+  &#x1F517; <span data-i18n="channels">频道：</span>
   <a href="https://space.bilibili.com/30639161" target="_blank" rel="noopener">Bilibili</a> &middot;
   <a href="https://www.youtube.com/@wbsjr" target="_blank" rel="noopener">YouTube</a>
 </div>
@@ -53,11 +64,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -70,7 +81,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-cmu-15445-lec01.html">CMU 15-445/645 · Lecture 01: Relational Model &amp; Algebra</a>
+              
+              <a href="/teaching/db-cmu-15445-lec01.html">CMU 15-445/645 · Lecture 01: Relational Model &amp; Algebra</a>
+              
             
             
           </td>
@@ -93,7 +106,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-extandible_hash_table.html">可扩展哈希表（索引）</a>
+              
+              <a href="/teaching/db-extandible_hash_table.html">可扩展哈希表（索引）</a>
+              
             
             
           </td>
@@ -116,7 +131,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-hyperloglog.html">HyperLogLog 估计集合中的基数</a>
+              
+              <a href="/teaching/db-hyperloglog.html">HyperLogLog 估计集合中的基数</a>
+              
             
             
           </td>
@@ -139,7 +156,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-leanstore.html">Leanstore原理解析</a>
+              
+              <a href="/teaching/db-leanstore.html">Leanstore原理解析</a>
+              
             
             
           </td>
@@ -162,15 +181,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-leveldb.html">LevelDB安装教程</a>
+              
+              <a href="/teaching/db-leveldb.html">LevelDB安装教程</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV16h4y1D7Bt" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV16h4y1D7Bt" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2023/08/11/db-leveldb.html">Blog</a>
+            <a href="/2023/08/11/db-leveldb.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -185,7 +206,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-mvcc.html">多版本并发控制MVCC</a>
+              
+              <a href="/teaching/db-mvcc.html">多版本并发控制MVCC</a>
+              
             
             
           </td>
@@ -208,7 +231,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-pg_debug_for_buffer_pool.html">GDB调试PostgreSQL源码</a>
+              
+              <a href="/teaching/db-pg_debug_for_buffer_pool.html">GDB调试PostgreSQL源码</a>
+              
             
             
           </td>
@@ -219,7 +244,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/pg16/tree/main/src/backend/storage/buffer" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/pg16/tree/main/src/backend/storage/buffer" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date"><span class="muted">&mdash;</span></td>
         </tr>
@@ -231,18 +256,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-rdma.html">可编程网络RDMA</a>
+              
+              <a href="/teaching/db-rdma.html">可编程网络RDMA</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1cTBgYYE5L" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1cTBgYYE5L" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/12/13/db-rdma.html">Blog</a>
+            <a href="/2024/12/13/db-rdma.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/rdma-example" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/rdma-example" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2024-12-13</td>
         </tr>
@@ -254,15 +281,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/db-zvec.html">Zvec 向量数据库</a>
+              
+              <a href="/teaching/db-zvec.html">Zvec 向量数据库</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1cxffB2EKd" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1cxffB2EKd" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2026/02/04/db-zvec.html">Blog</a>
+            <a href="/2026/02/04/db-zvec.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -277,7 +306,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-redis_sds.html">Redis SDS 短字符串</a>
+              
+              <a href="/teaching/c-redis_sds.html">Redis SDS 短字符串</a>
+              
             
             
           </td>
@@ -304,11 +335,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -321,7 +352,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/perf-hnsw_vs_ivfflat.html">HNSW vs IVFFlat：向量索引选型与实测</a>
+              
+              <a href="/teaching/perf-hnsw_vs_ivfflat.html">HNSW vs IVFFlat：向量索引选型与实测</a>
+              
             
             
           </td>
@@ -332,7 +365,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/indexes" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/indexes" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date"><span class="muted">&mdash;</span></td>
         </tr>
@@ -344,15 +377,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/perf-arc_cache.html">ARC 淘汰策略：适用场景、调优与验证</a>
+              
+              <a href="/teaching/perf-arc_cache.html">ARC 淘汰策略：适用场景、调优与验证</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1ujkvzqEjF" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1ujkvzqEjF" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2026/12/02/perf-arc_cache.html">Blog</a>
+            <a href="/2026/12/02/perf-arc_cache.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -367,15 +402,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/perf-io_uring_nvme.html">io_uring 与 NVMe：什么场景才能吃满硬件</a>
+              
+              <a href="/teaching/perf-io_uring_nvme.html">io_uring 与 NVMe：什么场景才能吃满硬件</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1kyr6Y8Eap" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1kyr6Y8Eap" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2025/01/09/perf-io_uring_nvme.html">Blog</a>
+            <a href="/2025/01/09/perf-io_uring_nvme.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -390,7 +427,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/perf-pivco_huffman.html">PivCo-Huffman：位平面化的 Huffman 解码</a>
+              
+              <a href="/teaching/perf-pivco_huffman.html">PivCo-Huffman：位平面化的 Huffman 解码</a>
+              
             
             
           </td>
@@ -413,15 +452,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/perf-vtune_flame_graph.html">VTune 火焰图：看穿被模板遮蔽的热点</a>
+              
+              <a href="/teaching/perf-vtune_flame_graph.html">VTune 火焰图：看穿被模板遮蔽的热点</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1hg4y1o7Sb" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1hg4y1o7Sb" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2023/10/29/perf-vtune_flame_graph.html">Blog</a>
+            <a href="/2023/10/29/perf-vtune_flame_graph.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -440,11 +481,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -457,7 +498,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-decode_roofline.html">为什么 GPU 99% 的时间在等内存</a>
+              
+              <a href="/teaching/kvcache-decode_roofline.html">为什么 GPU 99% 的时间在等内存</a>
+              
             
             
           </td>
@@ -480,7 +523,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-kv_eviction.html">KV Cache 淘汰：为什么 LRU 一定失效</a>
+              
+              <a href="/teaching/kvcache-kv_eviction.html">KV Cache 淘汰：为什么 LRU 一定失效</a>
+              
             
             
           </td>
@@ -503,7 +548,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-attention_sink.html">Attention Sink：缓存理论解释不了的现象</a>
+              
+              <a href="/teaching/kvcache-attention_sink.html">Attention Sink：缓存理论解释不了的现象</a>
+              
             
             
           </td>
@@ -526,7 +573,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-kv_quantization.html">KV Cache 量化：误差为什么会累积</a>
+              
+              <a href="/teaching/kvcache-kv_quantization.html">KV Cache 量化：误差为什么会累积</a>
+              
             
             
           </td>
@@ -549,7 +598,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-mla_latent.html">MLA：把 KV 压进 latent 空间</a>
+              
+              <a href="/teaching/kvcache-mla_latent.html">MLA：把 KV 压进 latent 空间</a>
+              
             
             
           </td>
@@ -572,7 +623,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-eviction_eval.html">怎么科学地证明你的淘汰策略更好</a>
+              
+              <a href="/teaching/kvcache-eviction_eval.html">怎么科学地证明你的淘汰策略更好</a>
+              
             
             
           </td>
@@ -595,7 +648,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/kvcache-kv_benchmark.html">KV Cache 压测：TTFT、TPOT 与命中率怎么测准</a>
+              
+              <a href="/teaching/kvcache-kv_benchmark.html">KV Cache 压测：TTFT、TPOT 与命中率怎么测准</a>
+              
             
             
           </td>
@@ -622,11 +677,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -639,7 +694,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/ds-basic_paxos.html">Basic Paxos算法</a>
+              
+              <a href="/teaching/ds-basic_paxos.html">Basic Paxos算法</a>
+              
             
             
           </td>
@@ -666,11 +723,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -683,7 +740,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/ds-huffman.html">哈夫曼算法与编码</a>
+              
+              <a href="/teaching/ds-huffman.html">哈夫曼算法与编码</a>
+              
             
             
           </td>
@@ -706,7 +765,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/ds-splay_tree.html">伸展树（Splay Tree）</a>
+              
+              <a href="/teaching/ds-splay_tree.html">伸展树（Splay Tree）</a>
+              
             
             
           </td>
@@ -733,11 +794,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -750,7 +811,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-c_function_pointer.html">C语言拾遗-函数指针</a>
+              
+              <a href="/teaching/c-c_function_pointer.html">C语言拾遗-函数指针</a>
+              
             
             
           </td>
@@ -761,7 +824,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/C/tree/main/CallBackFunction" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/C/tree/main/CallBackFunction" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2024-07-09</td>
         </tr>
@@ -773,7 +836,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-c_pointer_and_struct.html">C++后台面经【原始真解篇】</a>
+              
+              <a href="/teaching/c-c_pointer_and_struct.html">C++后台面经【原始真解篇】</a>
+              
             
             
           </td>
@@ -784,7 +849,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/cpp_Interview" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/cpp_Interview" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date"><span class="muted">&mdash;</span></td>
         </tr>
@@ -796,15 +861,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-c_string.html">C/C++字符串设计与实现</a>
+              
+              <a href="/teaching/c-c_string.html">C/C++字符串设计与实现</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV14S42197iY" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV14S42197iY" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/07/19/c-c_string.html">Blog</a>
+            <a href="/2024/07/19/c-c_string.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -819,18 +886,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-c_sync_disk.html">C语言读写能有什么魔法</a>
+              
+              <a href="/teaching/c-c_sync_disk.html">C语言读写能有什么魔法</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1th4y1D7eG" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1th4y1D7eG" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2023/08/21/c-c_sync_disk.html">Blog</a>
+            <a href="/2023/08/21/c-c_sync_disk.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/csapp/tree/main/02_file_io" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/csapp/tree/main/02_file_io" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2023-08-21</td>
         </tr>
@@ -842,18 +911,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-fork.html">fork() 的常见误解</a>
+              
+              <a href="/teaching/c-fork.html">fork() 的常见误解</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1nvqTYXEtF" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1nvqTYXEtF" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/12/09/c-fork.html">Blog</a>
+            <a href="/2024/12/09/c-fork.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/csapp/tree/main/03_process" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/csapp/tree/main/03_process" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2024-12-09</td>
         </tr>
@@ -865,18 +936,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-popen_system.html">system()、popen() 与进程创建</a>
+              
+              <a href="/teaching/c-popen_system.html">system()、popen() 与进程创建</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1u6CVYKEyq" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1u6CVYKEyq" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/12/23/c-popen_system.html">Blog</a>
+            <a href="/2024/12/23/c-popen_system.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/csapp/tree/main/03_process" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/csapp/tree/main/03_process" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2024-12-23</td>
         </tr>
@@ -888,7 +961,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/c-ucx.html">OpenUCX通讯库(RDMA)</a>
+              
+              <a href="/teaching/c-ucx.html">OpenUCX通讯库(RDMA)</a>
+              
             
             
           </td>
@@ -899,7 +974,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/ucx_examples" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/ucx_examples" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date"><span class="muted">&mdash;</span></td>
         </tr>
@@ -915,11 +990,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -932,7 +1007,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-basic.html">C++使用建议</a>
+              
+              <a href="/teaching/cpp-basic.html">C++使用建议</a>
+              
             
             
           </td>
@@ -955,18 +1032,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-catch2.html">C++ Unit Test</a>
+              
+              <a href="/teaching/cpp-catch2.html">C++ Unit Test</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1MV4y1i77c" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1MV4y1i77c" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2023/08/02/cpp-catch2.html">Blog</a>
+            <a href="/2023/08/02/cpp-catch2.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/cpplib/tree/main/catch_v2" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/cpplib/tree/main/catch_v2" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2023-08-02</td>
         </tr>
@@ -978,18 +1057,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-cmake_basic.html">CMake与动态库</a>
+              
+              <a href="/teaching/cpp-cmake_basic.html">CMake与动态库</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1cD4y1v7by" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1cD4y1v7by" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2022/11/27/cpp-cmake_basic.html">Blog</a>
+            <a href="/2022/11/27/cpp-cmake_basic.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/cmake_tutorial/tree/main/02-static-dynamic-library" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/cmake_tutorial/tree/main/02-static-dynamic-library" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2022-11-27</td>
         </tr>
@@ -1001,18 +1082,20 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-cmake_start.html">CMake新手快速入门</a>
+              
+              <a href="/teaching/cpp-cmake_start.html">CMake新手快速入门</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1wx4y147wX" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1wx4y147wX" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/07/18/cpp-cmake_start.html">Blog</a>
+            <a href="/2024/07/18/cpp-cmake_start.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/cmake_tutorial/tree/main/01-cmake-basic-use" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/cmake_tutorial/tree/main/01-cmake-basic-use" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2024-07-18</td>
         </tr>
@@ -1024,7 +1107,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-condition_variable.html">C++11 条件变量</a>
+              
+              <a href="/teaching/cpp-condition_variable.html">C++11 条件变量</a>
+              
             
             
           </td>
@@ -1047,15 +1132,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-coverage.html">高质量C/C++代码工具</a>
+              
+              <a href="/teaching/cpp-coverage.html">高质量C/C++代码工具</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1wh4y1B7MM" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1wh4y1B7MM" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2023/10/17/cpp-coverage.html">Blog</a>
+            <a href="/2023/10/17/cpp-coverage.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -1070,15 +1157,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-cpp_program.html">《C++程序设计原理与实践》第2版</a>
+              
+              <a href="/teaching/cpp-cpp_program.html">《C++程序设计原理与实践》第2版</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1JKt6euE6G" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1JKt6euE6G" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2024/09/21/cpp-cpp_program.html">Blog</a>
+            <a href="/2024/09/21/cpp-cpp_program.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -1093,7 +1182,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-enum.html">C++ 枚举与命名空间</a>
+              
+              <a href="/teaching/cpp-enum.html">C++ 枚举与命名空间</a>
+              
             
             
           </td>
@@ -1116,7 +1207,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-gmock.html">GMock C++模拟框架</a>
+              
+              <a href="/teaching/cpp-gmock.html">GMock C++模拟框架</a>
+              
             
             
           </td>
@@ -1127,7 +1220,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/cpplib/tree/main/gtest" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/cpplib/tree/main/gtest" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date"><span class="muted">&mdash;</span></td>
         </tr>
@@ -1139,15 +1232,17 @@
         <tr>
           <td>
             
-            <a href="/teaching/cpp-perf.html">探索C/C++性能优化</a>
+              
+              <a href="/teaching/cpp-perf.html">探索C/C++性能优化</a>
+              
             
             
           </td>
           <td class="col-resource">
-            <a href="https://www.bilibili.com/video/BV1yYKWzzEYk" target="_blank" rel="noopener">Video</a>
+            <a href="https://www.bilibili.com/video/BV1yYKWzzEYk" target="_blank" rel="noopener" data-i18n="col_video">视频</a>
           </td>
           <td class="col-resource">
-            <a href="/2025/06/22/cpp-perf.html">Blog</a>
+            <a href="/2025/06/22/cpp-perf.html" data-i18n="col_blog">文章</a>
           </td>
           <td class="col-resource">
             <span class="muted">&mdash;</span>
@@ -1166,11 +1261,11 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">视频</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">文章</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">代码</th>
+        <th scope="col" class="col-date" data-i18n="col_date">日期</th>
       </tr>
     </thead>
     <tbody>
@@ -1183,7 +1278,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/softwaretools-bazel.html">Bazel 从入门到实战：BUILD、bzlmod 与缓存</a>
+              
+              <a href="/teaching/softwaretools-bazel.html">Bazel 从入门到实战：BUILD、bzlmod 与缓存</a>
+              
             
             
           </td>
@@ -1194,7 +1291,7 @@
             <span class="muted">&mdash;</span>
           </td>
           <td class="col-resource">
-            <a href="https://github.com/SYaoJun/bazel_tutorial" target="_blank" rel="noopener">Code</a>
+            <a href="https://github.com/SYaoJun/bazel_tutorial" target="_blank" rel="noopener" data-i18n="col_code">代码</a>
           </td>
           <td class="col-date">2026-12-06</td>
         </tr>
@@ -1206,7 +1303,9 @@
         <tr>
           <td>
             
-            <a href="/teaching/softwaretools-perf_usage.html">perf 实战：从 stat 到火焰图</a>
+              
+              <a href="/teaching/softwaretools-perf_usage.html">perf 实战：从 stat 到火焰图</a>
+              
             
             
           </td>

@@ -1,40 +1,54 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Yao Jun's Courses</title>
-<meta name="description" content="Course pages and lecture lists, grouped by course.">
+
+
+<title data-title-zh="课程" data-title-en="Yao Jun's Courses">课程</title>
+<meta name="description" content="课程页面与讲座列表，按课程分组。">
 <link rel="icon" type="image/jpeg" href="/assets/head.jpg">
 <link rel="stylesheet" href="/assets/style.css">
 
+<style>
+  [data-lang-block] { display: none !important; }
+  html[data-lang="zh"] [data-lang-block="zh"],
+  html[data-lang="en"] [data-lang-block="en"] { display: revert !important; }
+</style>
+<script src="/assets/i18n-data.js"></script>
+<script src="/assets/i18n.js"></script>
+
 </head>
 <body>
-  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_link">跳到主要内容</a>
 
   <header class="site-header">
   <div class="header-inner">
-    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+    <button class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" data-i18n-aria="menu_toggle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
     </button>
     <nav class="header-nav">
-      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/" data-i18n="nav_home">首页</a>
       
-      <a class="header-nav-link" href="/teaching.html">Teaching</a>
-      <a class="header-nav-link" href="/category.html">Category</a>
-      <a class="header-nav-link" href="/blogs.html">Blog</a>
+      <a class="header-nav-link" href="/teaching.html" data-i18n="nav_teaching">教学</a>
+      <a class="header-nav-link" href="/category.html" data-i18n="nav_category">分类</a>
+      <a class="header-nav-link" href="/blogs.html" data-i18n="nav_blog">博客</a>
     </nav>
+    <button class="lang-toggle" type="button" data-lang-toggle aria-label="切换到英文">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35c-.62-.69-1.26-1.54-1.85-2.54H5.07c.73 1.36 1.63 2.65 2.68 3.82l-.92.91-1.6 1.59L6.65 16l2.52-2.52 1.56 1.56.03-.03.03.03L12.87 15.07zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>
+      <span data-lang-toggle-text>EN</span>
+    </button>
   </div>
 </header>
 
 
   
   <div class="side-bar">
-  <nav aria-label="Site navigation">
+  <nav aria-label="站点导航" data-i18n-aria="site_nav">
     <div class="nav-section">
       <div class="nav-item nav-item-toggle">
         <a class="nav-link active" href="/lectures.html">CMU 15-445</a>
-        <button class="nav-toggle" aria-expanded="true" aria-label="Toggle menu">
+        <button class="nav-toggle" aria-expanded="true" aria-label="展开或收起菜单" data-i18n-aria="menu_fold">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"></path></svg>
         </button>
       </div>
@@ -42,13 +56,13 @@
         
           
         <a class="nav-link" href="/lectures-2022-fall.html">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>Fall 2022
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg><span data-lang-block="zh">2022 秋季</span><span data-lang-block="en">Fall 2022</span>
         </a>
           
         
           
         <a class="nav-link" href="/lectures-2023-spring.html">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg>Spring 2023
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></svg><span data-lang-block="zh">2023 春季</span><span data-lang-block="en">Spring 2023</span>
         </a>
           
         
@@ -60,7 +74,7 @@
     <div class="nav-section">
       <div class="nav-item nav-item-toggle">
         <a class="nav-link" href="https://my.uq.edu.au/programs-courses/course.html?course_code=CSSE2310" target="_blank" rel="noopener">UQ CSSE2310</a>
-        <button class="nav-toggle" aria-expanded="true" aria-label="Toggle menu">
+        <button class="nav-toggle" aria-expanded="true" aria-label="展开或收起菜单" data-i18n-aria="menu_fold">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"></path></svg>
         </button>
       </div>
@@ -72,7 +86,7 @@
         
           
         <a class="nav-link" href="/csse2310-2026-s1.html">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg>Semester 1 2026
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h10v2H4v-2z"/></svg><span data-lang-block="zh">2026 第一学期</span><span data-lang-block="en">Semester 1 2026</span>
         </a>
           
         
@@ -85,13 +99,13 @@
 
   <main class="main-content" id="main-content">
     <div class="content-wrap">
-      <h1>Courses</h1>
-<p>Course pages and lecture lists, grouped by course.</p>
+      <h1 data-i18n="lectures_title">课程</h1>
+<p data-i18n="lectures_intro">课程页面与讲座列表，按课程分组。</p>
 
 <div class="info">
-  &#x1F517; Quick Links:
-  <a href="#" target="_blank" rel="noopener" title="TBD">Feishu Docs</a> &middot;
-  <a href="https://15445.courses.cs.cmu.edu/fall2025/" target="_blank" rel="noopener">CMU Official Course Page</a>
+  &#x1F517; <span data-i18n="quick_links">快速链接：</span>
+  <a href="#" target="_blank" rel="noopener" title="TBD" data-i18n="feishu_docs">飞书文档</a> &middot;
+  <a href="https://15445.courses.cs.cmu.edu/fall2025/" target="_blank" rel="noopener" data-i18n="cmu_official">CMU 官方课程页</a>
 </div>
 
 
@@ -103,9 +117,9 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-links">Lectures</th>
-        <th scope="col" class="col-links">Official</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-links" data-i18n="col_lectures">讲次</th>
+        <th scope="col" class="col-links" data-i18n="col_official">官方</th>
       </tr>
     </thead>
     <tbody>
@@ -114,14 +128,16 @@
       
       <tr>
         <td>
-          <a href="/lectures-2022-fall.html">Fall 2022</a>
-          <div class="row-desc">CMU 15-445/645 Database Systems, Fall 2022.</div>
+          <a href="/lectures-2022-fall.html"><span data-lang-block="zh">2022 秋季</span><span data-lang-block="en">Fall 2022</span></a>
+          <div class="row-desc"><span data-lang-block="zh">CMU 15-445/645 数据库系统 2022 秋季学期课程。</span><span data-lang-block="en">CMU 15-445/645 Database Systems, Fall 2022.</span></div>
         </td>
         <td class="col-links">
-          <a href="/lectures-2022-fall.html">5 lectures</a>
+          
+          <a href="/lectures-2022-fall.html"><span data-lang-block="zh">5 讲</span><span data-lang-block="en">5 lectures</span></a>
+          
         </td>
         <td class="col-links">
-          <a href="https://15445.courses.cs.cmu.edu/fall2022/" target="_blank" rel="noopener">Official</a>
+          <a href="https://15445.courses.cs.cmu.edu/fall2022/" target="_blank" rel="noopener" data-i18n="col_official">官方</a>
         </td>
       </tr>
       
@@ -129,14 +145,16 @@
       
       <tr>
         <td>
-          <a href="/lectures-2023-spring.html">Spring 2023</a>
-          <div class="row-desc">CMU 15-445/645 Database Systems, Spring 2023.</div>
+          <a href="/lectures-2023-spring.html"><span data-lang-block="zh">2023 春季</span><span data-lang-block="en">Spring 2023</span></a>
+          <div class="row-desc"><span data-lang-block="zh">CMU 15-445/645 数据库系统 2023 春季学期课程。</span><span data-lang-block="en">CMU 15-445/645 Database Systems, Spring 2023.</span></div>
         </td>
         <td class="col-links">
-          <a href="/lectures-2023-spring.html">5 lectures</a>
+          
+          <a href="/lectures-2023-spring.html"><span data-lang-block="zh">5 讲</span><span data-lang-block="en">5 lectures</span></a>
+          
         </td>
         <td class="col-links">
-          <a href="https://15445.courses.cs.cmu.edu/spring2023/" target="_blank" rel="noopener">Official</a>
+          <a href="https://15445.courses.cs.cmu.edu/spring2023/" target="_blank" rel="noopener" data-i18n="col_official">官方</a>
         </td>
       </tr>
       
@@ -150,9 +168,9 @@
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-links">Lectures</th>
-        <th scope="col" class="col-links">Official</th>
+        <th scope="col" data-i18n="col_title">标题</th>
+        <th scope="col" class="col-links" data-i18n="col_lectures">讲次</th>
+        <th scope="col" class="col-links" data-i18n="col_official">官方</th>
       </tr>
     </thead>
     <tbody>
@@ -161,14 +179,14 @@
       
       <tr>
         <td>
-          <a href="/csse2310-2026-s1.html">Semester 1 2026</a>
-          <div class="row-desc">UQ CSSE2310 Computer Systems Principles &amp; Programming, Semester 1 2026.</div>
+          <a href="/csse2310-2026-s1.html"><span data-lang-block="zh">2026 第一学期</span><span data-lang-block="en">Semester 1 2026</span></a>
+          <div class="row-desc"><span data-lang-block="zh">UQ CSSE2310 计算机系统原理与编程（2026 年第一学期）。</span><span data-lang-block="en">UQ CSSE2310 Computer Systems Principles &amp; Programming, Semester 1 2026.</span></div>
         </td>
         <td class="col-links">
           <span class="muted">&mdash;</span>
         </td>
         <td class="col-links">
-          <a href="https://my.uq.edu.au/programs-courses/course.html?course_code=CSSE2310" target="_blank" rel="noopener">Official</a>
+          <a href="https://my.uq.edu.au/programs-courses/course.html?course_code=CSSE2310" target="_blank" rel="noopener" data-i18n="col_official">官方</a>
         </td>
       </tr>
       

@@ -1,29 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2023春 · CMU 15-445 数据库系统</title>
+
+
+<title data-title-zh="2023春 · CMU 15-445 数据库系统" data-title-en="Spring 2023 · CMU 15-445 Database Systems">2023春 · CMU 15-445 数据库系统</title>
 <meta name="description" content="CMU 15-445/645 Spring 2023 学期课程讲座与视频入口。">
 <link rel="icon" type="image/jpeg" href="/assets/head.jpg">
 <link rel="stylesheet" href="/assets/style.css">
 
+<style>
+  [data-lang-block] { display: none !important; }
+  html[data-lang="zh"] [data-lang-block="zh"],
+  html[data-lang="en"] [data-lang-block="en"] { display: revert !important; }
+</style>
+<script src="/assets/i18n-data.js"></script>
+<script src="/assets/i18n.js"></script>
+
 </head>
 <body>
-  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_link">跳到主要内容</a>
 
   <header class="site-header">
   <div class="header-inner">
-    <button class="menu-toggle" aria-label="Open navigation menu" aria-expanded="false">
+    <button class="menu-toggle" aria-label="打开导航菜单" aria-expanded="false" data-i18n-aria="menu_toggle">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
     </button>
     <nav class="header-nav">
-      <a class="header-nav-link" href="/">Home</a>
+      <a class="header-nav-link" href="/" data-i18n="nav_home">首页</a>
       
-      <a class="header-nav-link" href="/teaching.html">Teaching</a>
-      <a class="header-nav-link" href="/category.html">Category</a>
-      <a class="header-nav-link" href="/blogs.html">Blog</a>
+      <a class="header-nav-link" href="/teaching.html" data-i18n="nav_teaching">教学</a>
+      <a class="header-nav-link" href="/category.html" data-i18n="nav_category">分类</a>
+      <a class="header-nav-link" href="/blogs.html" data-i18n="nav_blog">博客</a>
     </nav>
+    <button class="lang-toggle" type="button" data-lang-toggle aria-label="切换到英文">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35c-.62-.69-1.26-1.54-1.85-2.54H5.07c.73 1.36 1.63 2.65 2.68 3.82l-.92.91-1.6 1.59L6.65 16l2.52-2.52 1.56 1.56.03-.03.03.03L12.87 15.07zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"></path></svg>
+      <span data-lang-toggle-text>EN</span>
+    </button>
   </div>
 </header>
 
@@ -36,24 +50,27 @@
 
 
 
-<h1>Spring 2023 &middot; CMU 15-445 Database Systems</h1>
-<p>CMU 15-445/645 Database Systems, Spring 2023.</p>
+<h1><span data-lang-block="zh">2023 春季</span><span data-lang-block="en">Spring 2023</span> &middot; CMU 15-445 Database Systems</h1>
+
+
+<p><span data-lang-block="zh">CMU 15-445/645 数据库系统 2023 春季学期课程。</span><span data-lang-block="en">CMU 15-445/645 Database Systems, Spring 2023.</span></p>
 
 <div class="info">
-  &#x1F517; Quick Links:
-  <a href="https://15445.courses.cs.cmu.edu/spring2023/" target="_blank" rel="noopener">CMU Official Course Page</a>
+  &#x1F517; <span data-i18n="quick_links">快速链接：</span>
+  
+  <a href="https://15445.courses.cs.cmu.edu/spring2023/" target="_blank" rel="noopener" data-i18n="cmu_official">CMU 官方课程页</a>
+  
 </div>
 
-
-<h2 id="lecture-list">Lecture List</h2>
+<h2 id="lecture-list" data-i18n="semester_lectures">讲座列表</h2>
 
 
 <table>
   <thead>
     <tr>
       <th>#</th>
-      <th>Topic</th>
-      <th>Video</th>
+      <th data-i18n="lecture_topic">主题</th>
+      <th data-i18n="col_video">视频</th>
     </tr>
   </thead>
   <tbody>
