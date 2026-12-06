@@ -758,7 +758,6 @@ tbody tr.current-week:hover td {
   color: #1a1a1a;
 }
 .profile-name-accent {
-  font-style: italic;
   font-weight: 700;
   /* 暗金渐变的字色高亮：暖黑到哑光古铜 */
   background: linear-gradient(120deg, #26231f 0%, #6b5636 55%, #a98b52 100%);
