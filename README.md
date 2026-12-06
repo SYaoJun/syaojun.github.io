@@ -7,11 +7,15 @@
 ## 本地运行
 
 ```bash
+git clone --recursive git@github.com:SYaoJun/syaojun.github.io.git
 bundle install          # 首次安装依赖
 bundle exec jekyll serve --livereload
 ```
 
 然后访问 <http://127.0.0.1:4000>。
+
+> 幻灯片编译器在子模块 [`SYaoJun/slides-builder`](https://github.com/SYaoJun/slides-builder) 中，
+> 克隆时要带 `--recursive`；已克隆过的仓库补拉：`git submodule update --init`。
 
 > 系统 Ruby 较旧（如 macOS 自带 2.6.x）时，`bundle install` 若遇到 gem 写入权限问题，可先执行 `bundle config set --local path vendor/bundle` 将依赖安装到项目目录。
 
@@ -28,7 +32,7 @@ bundle exec jekyll serve --livereload
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
 ├── slides/              # Teaching 的 Markdown 源文件（按主题分目录，不参与 Jekyll 构建）
 ├── teaching/            # 编译生成的 slides 页面与共享静态资源
-├── tools/               # slides 编译脚本（Reveal.js / KaTeX 静态资源）
+├── tools/               # 站点脚本；slides-builder 子模块负责 Markdown → HTML 编译
 ├── assets/              # 站点样式与脚本
 ├── index.html           # 主页
 ├── about.html           # 关于课程 / FAQ
@@ -84,7 +88,7 @@ uv run --with-requirements tools/requirements.txt python tools/import_feynman.py
 
 **新增 / 更新 Teaching Slides**：
 
-Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown），源文件按主题放在 `slides/`，编译后输出到 `teaching/`。
+Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown），编译器是独立仓库的子模块 `tools/slides-builder`，源文件按主题放在 `slides/`，编译后输出到 `teaching/`。
 
 1. 编写 `slides/<topic>/<deck>.md`（如 `slides/db/mvcc.md`），也可以直接放在 `slides/<deck>.md`。分隔符与 feynman 一致：
    - `---`：新的横向幻灯片（章节）
@@ -107,9 +111,9 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
    ```
 2. 编译（Python 3.10+，推荐 uv）：
    ```bash
-   uv run --with-requirements tools/requirements.txt python tools/build_slides.py
+   uv run --with-requirements tools/slides-builder/requirements.txt python tools/slides-builder/build_slides.py
    # 只编译单个文件
-   uv run --with-requirements tools/requirements.txt python tools/build_slides.py slides/db/mvcc.md
+   uv run --with-requirements tools/slides-builder/requirements.txt python tools/slides-builder/build_slides.py slides/db/mvcc.md
    ```
    输出为 `teaching/<topic>-<deck>.html`（顶层文件输出为 `teaching/<deck>.html`），Reveal / KaTeX 等共享资源位于 `teaching/static/`。全量编译会自动清理不再对应任何 Markdown 的旧页面与未引用图片。
 3. 在 `_data/slides.yml` 追加一条记录（导入脚本会自动完成）：

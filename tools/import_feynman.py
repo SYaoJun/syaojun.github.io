@@ -3,7 +3,8 @@
 
 Copies selected Markdown files (and the images they reference) from the local
 feynman repository, injects a `title` into each front matter, then writes
-_data/slides.yml. Run tools/build_slides.py afterwards to compile the decks.
+_data/slides.yml. Run tools/slides-builder/build_slides.py afterwards to compile
+the decks.
 
 Usage:
   python3 tools/import_feynman.py

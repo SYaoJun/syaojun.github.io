@@ -23,8 +23,10 @@ import yaml
 from markdown import markdown
 from pyquery import PyQuery
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "slides-builder"))
 import build_slides as deck  # noqa: E402
+
+deck.configure(Path(__file__).resolve().parent.parent)
 
 ROOT = deck.ROOT
 POSTS_DIR = ROOT / "_posts"

@@ -1,0 +1,3 @@
+[submodule "tools/slides-builder"]
+	path = tools/slides-builder
+	url = git@github.com:SYaoJun/slides-builder.git
