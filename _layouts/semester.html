@@ -6,34 +6,33 @@ show_sidebar: true
 {% assign semester_lectures = site.data.lectures | where: "slug", page.slug | first %}
 
 {% if sem.course == 'uq-csse2310' %}
-<h1>{{ sem.en }} &middot; UQ CSSE2310 Computer Systems Principles &amp; Programming</h1>
-<p>{{ sem.en_desc }}</p>
-
-<div class="info">
-  &#x1F517; Quick Links:
-  <a href="{{ sem.course_url }}" target="_blank" rel="noopener">UQ Official Course Page</a>
-</div>
+<h1><span data-lang-block="zh">{{ sem.name }}</span><span data-lang-block="en">{{ sem.en }}</span> &middot; UQ CSSE2310 Computer Systems Principles &amp; Programming</h1>
 {% else %}
-<h1>{{ sem.en }} &middot; CMU 15-445 Database Systems</h1>
-<p>{{ sem.en_desc }}</p>
-
-<div class="info">
-  &#x1F517; Quick Links:
-  <a href="{{ sem.course_url }}" target="_blank" rel="noopener">CMU Official Course Page</a>
-</div>
+<h1><span data-lang-block="zh">{{ sem.name }}</span><span data-lang-block="en">{{ sem.en }}</span> &middot; CMU 15-445 Database Systems</h1>
 {% endif %}
 
-<h2 id="lecture-list">Lecture List</h2>
+<p><span data-lang-block="zh">{{ sem.desc }}</span><span data-lang-block="en">{{ sem.en_desc }}</span></p>
+
+<div class="info">
+  &#x1F517; <span data-i18n="quick_links">{{ site.data.i18n.quick_links.zh }}</span>
+  {% if sem.course == 'uq-csse2310' %}
+  <a href="{{ sem.course_url }}" target="_blank" rel="noopener" data-i18n="uq_official">{{ site.data.i18n.uq_official.zh }}</a>
+  {% else %}
+  <a href="{{ sem.course_url }}" target="_blank" rel="noopener" data-i18n="cmu_official">{{ site.data.i18n.cmu_official.zh }}</a>
+  {% endif %}
+</div>
+
+<h2 id="lecture-list" data-i18n="semester_lectures">{{ site.data.i18n.semester_lectures.zh }}</h2>
 
 {% if semester_lectures == nil or semester_lectures.items.size == 0 %}
-<p>Videos and lecture notes coming soon.</p>
+<p data-i18n="semester_pending">{{ site.data.i18n.semester_pending.zh }}</p>
 {% else %}
 <table>
   <thead>
     <tr>
       <th>#</th>
-      <th>Topic</th>
-      <th>Video</th>
+      <th data-i18n="lecture_topic">{{ site.data.i18n.lecture_topic.zh }}</th>
+      <th data-i18n="col_video">{{ site.data.i18n.col_video.zh }}</th>
     </tr>
   </thead>
   <tbody>
@@ -49,7 +48,7 @@ show_sidebar: true
             {{ l.video.label }}
           {% endif %}
         {% else %}
-          <a href="#" target="_blank" rel="noopener" title="TBD">TODO</a>
+          <a href="#" target="_blank" rel="noopener" title="TBD" data-i18n="lecture_todo">{{ site.data.i18n.lecture_todo.zh }}</a>
         {% endif %}
       </td>
     </tr>

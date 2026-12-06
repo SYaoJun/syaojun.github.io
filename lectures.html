@@ -1,17 +1,18 @@
 ---
 layout: page
-title: Yao Jun's Courses
-description: Course pages and lecture lists, grouped by course.
+title: 课程
+title_en: Yao Jun's Courses
+description: 课程页面与讲座列表，按课程分组。
 show_sidebar: true
 ---
 
-<h1>Courses</h1>
-<p>Course pages and lecture lists, grouped by course.</p>
+<h1 data-i18n="lectures_title">{{ site.data.i18n.lectures_title.zh }}</h1>
+<p data-i18n="lectures_intro">{{ site.data.i18n.lectures_intro.zh }}</p>
 
 <div class="info">
-  &#x1F517; Quick Links:
-  <a href="#" target="_blank" rel="noopener" title="TBD">Feishu Docs</a> &middot;
-  <a href="https://15445.courses.cs.cmu.edu/fall2025/" target="_blank" rel="noopener">CMU Official Course Page</a>
+  &#x1F517; <span data-i18n="quick_links">{{ site.data.i18n.quick_links.zh }}</span>
+  <a href="#" target="_blank" rel="noopener" title="TBD" data-i18n="feishu_docs">{{ site.data.i18n.feishu_docs.zh }}</a> &middot;
+  <a href="https://15445.courses.cs.cmu.edu/fall2025/" target="_blank" rel="noopener" data-i18n="cmu_official">{{ site.data.i18n.cmu_official.zh }}</a>
 </div>
 
 {% comment %}
@@ -26,9 +27,9 @@ show_sidebar: true
   <table class="teaching-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-links">Lectures</th>
-        <th scope="col" class="col-links">Official</th>
+        <th scope="col" data-i18n="col_title">{{ site.data.i18n.col_title.zh }}</th>
+        <th scope="col" class="col-links" data-i18n="col_lectures">{{ site.data.i18n.col_lectures.zh }}</th>
+        <th scope="col" class="col-links" data-i18n="col_official">{{ site.data.i18n.col_official.zh }}</th>
       </tr>
     </thead>
     <tbody>
@@ -37,14 +38,16 @@ show_sidebar: true
       {% assign count = lectures.items.size | default: 0 %}
       <tr>
         <td>
-          <a href="{{ s.url | relative_url }}">{{ s.en | escape }}</a>
-          <div class="row-desc">{{ s.en_desc | escape }}</div>
+          <a href="{{ s.url | relative_url }}"><span data-lang-block="zh">{{ s.name | escape }}</span><span data-lang-block="en">{{ s.en | escape }}</span></a>
+          <div class="row-desc"><span data-lang-block="zh">{{ s.desc | escape }}</span><span data-lang-block="en">{{ s.en_desc | escape }}</span></div>
         </td>
         <td class="col-links">
-          {% if count > 0 %}<a href="{{ s.url | relative_url }}">{{ count }} lectures</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          {% if count > 0 %}
+          <a href="{{ s.url | relative_url }}"><span data-lang-block="zh">{{ count }} 讲</span><span data-lang-block="en">{{ count }} lectures</span></a>
+          {% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-links">
-          <a href="{{ s.course_url }}" target="_blank" rel="noopener">Official</a>
+          <a href="{{ s.course_url }}" target="_blank" rel="noopener" data-i18n="col_official">{{ site.data.i18n.col_official.zh }}</a>
         </td>
       </tr>
       {% endfor %}

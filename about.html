@@ -1,9 +1,11 @@
 ---
 layout: page
 title: 关于课程 | CMU 15-445 数据库系统
+title_en: About | CMU 15-445 Database Systems
 description: CMU 15-445/645 数据库系统课程介绍、讲师信息、课程大纲与 FAQ。
 ---
 
+<div data-lang-block="zh">
 <h1>About · 关于课程</h1>
 
 <h2>课程简介</h2>
@@ -48,3 +50,57 @@ description: CMU 15-445/645 数据库系统课程介绍、讲师信息、课程�
 <p>中英双语文档在 <a href="#" target="_blank" rel="noopener" title="待补充">飞书文档</a>，详见<a href="{{ '/lectures.html' | relative_url }}">讲座与视频</a>页。</p>
 <h3>可以拿到作业和项目做吗？</h3>
 <p>课程开放期间注册即可获得作业与项目；课程结束后部分材料仍公开。详见 <a href="{{ '/lectures.html' | relative_url }}">讲座与视频</a> 页。</p>
+</div>
+
+<div data-lang-block="en">
+<h1>About the Course</h1>
+
+<h2>Overview</h2>
+<p><strong>CMU 15-445/645: Introduction to Database Systems</strong> is one of the best-known courses in Carnegie Mellon University's
+  Computer Science Department, taught by <a href="https://db.cs.cmu.edu/people/pavlo/" target="_blank" rel="noopener">Andy Pavlo</a>,
+  and is widely regarded as the best introduction to database systems available.</p>
+<p>The course presents the design and internal implementation of relational database management systems (DBMS) from a computer
+  science perspective: storage engines (files, pages, buffer pool), indexing (hash tables, B+ trees), query execution and
+  optimization (sorting, joins, operators, optimizer), transaction processing (concurrency control, locking, MVCC), database
+  recovery (logging, crash recovery) and distributed databases.</p>
+
+<h2>Course Information (Fall 2025)</h2>
+<table>
+  <tbody>
+    <tr><td><strong>Schedule</strong></td><td>August 25 – December 3, 2025 (Mon / Wed)</td></tr>
+    <tr><td><strong>Instructor</strong></td><td>Andy Pavlo</td></tr>
+    <tr><td><strong>Textbook</strong></td><td>Database System Concepts (7th Edition)</td></tr>
+    <tr><td><strong>Language</strong></td><td>C++17 (Bustub database system)</td></tr>
+    <tr><td><strong>Grading</strong></td><td>5 programming projects (40%) + 6 homeworks (10%) + midterm (20%) + final (30%)</td></tr>
+    <tr><td><strong>Discussion</strong></td><td><a href="https://piazza.com/" target="_blank" rel="noopener">Piazza</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Syllabus</h2>
+<ul>
+  <li><strong>Foundations &amp; SQL (#01-02)</strong>: relational model, relational algebra, modern SQL</li>
+  <li><strong>Storage &amp; Indexing (#03-10)</strong>: storage layout, buffer pool, LSM trees, column stores, hash tables, B+ trees, index concurrency control</li>
+  <li><strong>Query Processing (#11-16)</strong>: sorting and aggregation, join algorithms, query execution, parallel execution, query optimization</li>
+  <li><strong>Transactions &amp; Recovery (#17-22)</strong>: concurrency control theory, 2PL, timestamp ordering, MVCC, logging and recovery</li>
+  <li><strong>Distributed Systems (#23-25)</strong>: distributed databases, OLTP/OLAP systems, final review</li>
+</ul>
+
+<h2>About This Site</h2>
+<p>This is an unofficial <strong>learning-resource hub</strong> that makes the CMU 15-445 material easier to follow: a full course
+  calendar, lecture video entries (official YouTube / Feishu docs) and project walkthroughs.</p>
+<div class="info">
+  ℹ️ This site is not affiliated with Carnegie Mellon University. All course materials are copyrighted by
+  <a href="https://db.cs.cmu.edu/" target="_blank" rel="noopener">CMU</a>, and videos belong to their authors.
+</div>
+
+<h2>FAQ</h2>
+<h3>What background do I need?</h3>
+<p>C++ or at least one systems programming language, plus basic data structures (trees, hash tables) and operating-system
+  memory management concepts.</p>
+<h3>Where can I watch the lectures?</h3>
+<p>The bilingual notes live in <a href="#" target="_blank" rel="noopener" title="TBD">Feishu Docs</a>; see the
+  <a href="{{ '/lectures.html' | relative_url }}">Courses</a> page for details.</p>
+<h3>Can I work on the assignments and projects?</h3>
+<p>Registered students get them while the course runs; some material stays public afterwards. See the
+  <a href="{{ '/lectures.html' | relative_url }}">Courses</a> page.</p>
+</div>

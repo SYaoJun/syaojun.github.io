@@ -1,18 +1,15 @@
 ---
 layout: page
-title: Teaching
-description: Course videos, slides, and PDFs, newest first.
-lang: en
-skip_link: Skip to main content
+title: 教学
+title_en: Teaching
+description: 课程视频、课件与讲义，按时间倒序排列。
 ---
 
-<h1>Teaching</h1>
-<p class="page-intro">
-  Course videos, slides, and PDFs, newest first.
-</p>
+<h1 data-i18n="teaching_title">{{ site.data.i18n.teaching_title.zh }}</h1>
+<p class="page-intro" data-i18n="teaching_intro">{{ site.data.i18n.teaching_intro.zh }}</p>
 
 <div class="info">
-  &#x1F517; Channels:
+  &#x1F517; <span data-i18n="channels">{{ site.data.i18n.channels.zh }}</span>
   <a href="https://space.bilibili.com/30639161" target="_blank" rel="noopener">Bilibili</a> &middot;
   <a href="https://www.youtube.com/@wbsjr" target="_blank" rel="noopener">YouTube</a>
 </div>
@@ -35,18 +32,18 @@ skip_link: Skip to main content
 {% assign timeline = dated | sort: "date" | reverse | concat: undated %}
 
 {% if undated.size > 0 and dated.size > 0 %}
-<p class="muted-hint">Entries without a date are listed last.</p>
+<p class="muted-hint" data-i18n="undated_hint">{{ site.data.i18n.undated_hint.zh }}</p>
 {% endif %}
 
 <div class="table-scroll">
   <table class="teaching-table timeline-table">
     <thead>
       <tr>
-        <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Video</th>
-        <th scope="col" class="col-resource">Blog</th>
-        <th scope="col" class="col-resource">Code</th>
-        <th scope="col" class="col-date">Date</th>
+        <th scope="col" data-i18n="col_title">{{ site.data.i18n.col_title.zh }}</th>
+        <th scope="col" class="col-resource" data-i18n="col_video">{{ site.data.i18n.col_video.zh }}</th>
+        <th scope="col" class="col-resource" data-i18n="col_blog">{{ site.data.i18n.col_blog.zh }}</th>
+        <th scope="col" class="col-resource" data-i18n="col_code">{{ site.data.i18n.col_code.zh }}</th>
+        <th scope="col" class="col-date" data-i18n="col_date">{{ site.data.i18n.col_date.zh }}</th>
       </tr>
     </thead>
     <tbody>
@@ -57,21 +54,29 @@ skip_link: Skip to main content
       {% assign code = item.code | default: "" | strip %}
       <tr>
         <td>
-          {% if slides != "" %}
-          <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
+          {% if item.title_en %}
+            {% if slides != "" %}
+            <a href="{{ slides | relative_url }}"><span data-lang-block="zh">{{ item.title | escape }}</span><span data-lang-block="en">{{ item.title_en | escape }}</span></a>
+            {% else %}
+            <span data-lang-block="zh">{{ item.title | escape }}</span><span data-lang-block="en">{{ item.title_en | escape }}</span>
+            {% endif %}
           {% else %}
-          {{ item.title | escape }}
+            {% if slides != "" %}
+            <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
+            {% else %}
+            {{ item.title | escape }}
+            {% endif %}
           {% endif %}
           {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
         </td>
         <td class="col-resource">
-          {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener" data-i18n="col_video">{{ site.data.i18n.col_video.zh }}</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-resource">
-          {% if blog != "" %}<a href="{{ blog | relative_url }}">Blog</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          {% if blog != "" %}<a href="{{ blog | relative_url }}" data-i18n="col_blog">{{ site.data.i18n.col_blog.zh }}</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-resource">
-          {% if code != "" %}<a href="{{ code | relative_url }}"{% if code contains '://' %} target="_blank" rel="noopener"{% endif %}>Code</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
+          {% if code != "" %}<a href="{{ code | relative_url }}"{% if code contains '://' %} target="_blank" rel="noopener"{% endif %} data-i18n="col_code">{{ site.data.i18n.col_code.zh }}</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-date">{% if item.date and item.date != "" %}{{ item.date }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
       </tr>
@@ -79,7 +84,7 @@ skip_link: Skip to main content
 
       {% if timeline.size == 0 %}
       <tr>
-        <td colspan="5" class="empty-row">No content yet.</td>
+        <td colspan="5" class="empty-row" data-i18n="empty_row">{{ site.data.i18n.empty_row.zh }}</td>
       </tr>
       {% endif %}
     </tbody>

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ page.lang | default: site.lang | default: "zh-CN" }}">
+<html lang="{{ page.lang | default: site.lang | default: 'zh-CN' }}" data-lang="zh">
 <head>
   {% include head.html %}
 </head>
 <body{% if page.home %} class="home-page"{% endif %}>
-  <a class="skip-link" href="#main-content">{{ page.skip_link | default: "跳到主要内容" }}</a>
+  <a class="skip-link" href="#main-content" data-i18n="skip_link">{{ site.data.i18n.skip_link.zh }}</a>
 
   {% include header.html %}
 

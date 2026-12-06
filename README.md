@@ -28,12 +28,13 @@ bundle exec jekyll serve --livereload
 ├── _data/
 │   ├── semesters.yml    # 学期元数据（侧边栏与课程卡片自动生成）
 │   ├── lectures.yml     # 各学期讲座列表
+│   ├── i18n.yml         # 中英文案表（导航、表头、按钮等界面文字）
 │   └── slides.yml       # Teaching 条目表（标题 / 领域 / Slides / Video / Blog / Code / 时间）
 ├── _semesters/          # 学期页面（collection，自动生成 /lectures-*.html）
 ├── slides/              # Teaching 的 Markdown 源文件（按主题分目录，不参与 Jekyll 构建）
 ├── teaching/            # 编译生成的 slides 页面与共享静态资源
 ├── tools/               # 站点脚本；slides-builder 子模块负责 Markdown → HTML 编译
-├── assets/              # 站点样式与脚本
+├── assets/              # 站点样式、脚本与双语切换（i18n.js / i18n-data.js）
 ├── index.html           # 主页
 ├── about.html           # 关于课程 / FAQ
 ├── lectures.html        # 讲座与视频总览
@@ -143,6 +144,28 @@ uv run --with-requirements tools/requirements.txt python tools/build_notes.py --
 脚本读取 `_data/slides.yml`，把对应 `slides/<topic>/<deck>.md` 按幻灯片顺序展开为文章，写入 `_posts/<视频发布日期>-<slug>.md`（同时出现在 `/blogs.html`），并把文章地址回填到该条目的 `blog` 字段；图片复用 `teaching/static/img/`，无需额外拷贝。新增或调整视频后重跑即可。
 
 > `slides/` 与 `tools/` 已在 `_config.yml` 中排除，不会进入站点；`teaching/` 下的 HTML 与 static 是构建产物，需要一并提交，GitHub Pages 才能直接访问。
+
+## 中英双语
+
+站点默认中文，右上角语言按钮（EN / 中文）可切到英文；选择存在 `localStorage`（key 为 `site-lang`），
+刷新后保持，也可以用 <https://syaojun.github.io/?lang=en> 直接指定。
+
+三层机制：
+
+| 场景 | 写法 | 例子 |
+|---|---|---|
+| 界面短文案 | `data-i18n="key"`，文字从 `_data/i18n.yml` 取 | 导航、表头、按钮、空状态 |
+| 含标签的短文案 | `data-i18n-html="key"` | 首页个人简介（内含 `<span>`） |
+| 长篇正文 | `<div data-lang-block="zh">…</div><div data-lang-block="en">…</div>` 两套并存 | `about.html`、学期页标题与描述 |
+
+切换逻辑在 `assets/i18n.js`：它先读 `?lang=`、再读 `localStorage`，在 `<head>` 里就把 `<html data-lang>` 定下来，
+避免两套正文同时闪出；`data-lang-block` 的显隐规则在 `assets/style.css` 与 `_includes/head.html`（关键样式内联）各有一份，改时同步。
+
+**新增文案**：在 `_data/i18n.yml` 加 `key: {zh: 中文, en: English}`，模板里写 `<span data-i18n="key">中文</span>`；
+行内默认值写中文，未启用 JS 时也能正常阅读。
+
+**已知范围**：文章正文（`_posts/`）与课件标题仍只有中文；课件要双语时在 `_data/slides.yml` 加 `title_en` 字段，
+`teaching.html` / `category.html` 已支持按语言显示。
 
 ## 部署
 

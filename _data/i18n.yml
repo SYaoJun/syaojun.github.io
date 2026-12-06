@@ -1,0 +1,132 @@
+# 全站界面文案：模板里用 data-i18n="key"（纯文本）或 data-i18n-html="key"
+# （含标签）标记，assets/i18n.js 在浏览器里按 html[data-lang] 切换。
+# 默认语言是中文，所以模板里的行内文字直接写中文，这份词表只负责英文和回切。
+
+# ---------- 导航与通用 ----------
+nav_home:
+  zh: 首页
+  en: Home
+nav_teaching:
+  zh: 教学
+  en: Teaching
+nav_category:
+  zh: 分类
+  en: Category
+nav_blog:
+  zh: 博客
+  en: Blog
+skip_link:
+  zh: 跳到主要内容
+  en: Skip to main content
+lang_toggle_label:
+  zh: 切换到英文
+  en: Switch to Chinese
+lang_toggle_text:
+  zh: EN
+  en: 中文
+menu_toggle:
+  zh: 打开导航菜单
+  en: Open navigation menu
+site_nav:
+  zh: 站点导航
+  en: Site navigation
+menu_fold:
+  zh: 展开或收起菜单
+  en: Toggle menu
+
+# ---------- 表格与状态 ----------
+col_title:
+  zh: 标题
+  en: Title
+col_video:
+  zh: 视频
+  en: Video
+col_blog:
+  zh: 文章
+  en: Blog
+col_code:
+  zh: 代码
+  en: Code
+col_date:
+  zh: 日期
+  en: Date
+col_lectures:
+  zh: 讲次
+  en: Lectures
+col_official:
+  zh: 官方
+  en: Official
+empty_row:
+  zh: 暂无内容。
+  en: No content yet.
+undated_hint:
+  zh: 未标注日期的条目排在最后。
+  en: Entries without a date are listed last.
+channels:
+  zh: 频道：
+  en: "Channels:"
+quick_links:
+  zh: 快速链接：
+  en: "Quick Links:"
+
+# ---------- Teaching / Category ----------
+teaching_title:
+  zh: 教学
+  en: Teaching
+teaching_intro:
+  zh: 课程视频、课件与讲义，按时间倒序排列。
+  en: Course videos, slides, and PDFs, newest first.
+category_title:
+  zh: 分类
+  en: Category
+category_intro:
+  zh: 课程视频、课件与讲义，按领域分组。最新上传见「教学」页。
+  en: Course videos, slides, and PDFs, organized by domain. For the latest uploads, see Teaching.
+
+# ---------- Blog ----------
+blog_title:
+  zh: 博客
+  en: Blog
+blog_empty:
+  zh: 暂无文章，敬请期待。
+  en: No posts yet. Stay tuned.
+
+# ---------- Courses / 学期页 ----------
+lectures_title:
+  zh: 课程
+  en: Courses
+lectures_intro:
+  zh: 课程页面与讲座列表，按课程分组。
+  en: Course pages and lecture lists, grouped by course.
+feishu_docs:
+  zh: 飞书文档
+  en: Feishu Docs
+cmu_official:
+  zh: CMU 官方课程页
+  en: CMU Official Course Page
+uq_official:
+  zh: UQ 官方课程页
+  en: UQ Official Course Page
+semester_lectures:
+  zh: 讲座列表
+  en: Lecture List
+semester_pending:
+  zh: 视频与讲义整理中。
+  en: Videos and lecture notes coming soon.
+lecture_topic:
+  zh: 主题
+  en: Topic
+lecture_todo:
+  zh: 待补
+  en: TODO
+
+# ---------- 首页 ----------
+profile_greeting:
+  zh: 你好，我是
+  en: "Hi, I'm"
+profile_bio:
+  zh: 我是姚军，一名专注于 <span class="profile-highlight">数据库与 LLM 系统</span> 的开发者。从 2021 年起在网络上分享技术文章与视频，目前有 <span class="profile-highlight">14k</span> 关注者。技术在不断演进，希望通过分享与交流帮助更多人了解前沿技术。
+  en: I'm Yao Jun, a developer focused on <span class="profile-highlight">Database &amp; LLM Systems</span>. I've been sharing technical articles and videos online since 2021, and now have <span class="profile-highlight">14k</span> followers. Technology is ever-evolving, and I hope to help more people learn about cutting-edge technologies through sharing and exchange.
+tag_hobby:
+  zh: 🏃 马拉松 · 羽毛球 · 乒乓球
+  en: 🏃 Marathon · Badminton · Table Tennis

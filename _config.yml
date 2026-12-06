@@ -1,8 +1,8 @@
 # Site configuration
 title: LLM
 author: Yao Jun
-description: Personal learning resource hub, organizing CMU 15-445 Database Systems course materials by semester.
-lang: en
+description: 个人学习资源导航站，按学期整理 CMU 15-445 数据库系统等课程资料。
+lang: zh-CN
 
 # If deploying to GitHub Pages project page (e.g. username.github.io/dbb/), change baseurl to "/dbb"
 baseurl: ""
