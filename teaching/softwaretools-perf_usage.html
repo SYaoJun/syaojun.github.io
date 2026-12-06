@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>perf 实战：从 stat 到火焰图</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf" class="text-2xl mt-2 font-sans">perf 实战</h1>
+<h1 id="_1" class="text-2xl mt-2 font-sans">计数、采样、追踪：把“慢”拆开</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf" class="text-2xl mt-2 font-sans">为什么要 perf</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个“慢”字的三种含义</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">CPU 跑得久：指令多、IPC 低、缓存不命中。</li>
+<li class="ml-8">CPU 没跑但请求慢：等锁、等 IO、等调度。</li>
+<li class="ml-8">偶发卡顿：某条路径偶尔退化，平均值看不见。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>perf stat</code> 回答第一种，<code>perf sched</code> 与 off-CPU 回答第二种，<red>采样加火焰图</red>回答第三种。</p></div></div></section><section><div><h2 id="perf" class="text-xl mt-2 pb-2 font-sans">perf 的三个子系统</h2>
+<table>
+<thead>
+<tr>
+<th>子系统</th>
+<th>数据来源</th>
+<th>典型命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PMU 计数</td>
+<td>硬件计数器</td>
+<td><code>perf stat</code></td>
+</tr>
+<tr>
+<td>采样</td>
+<td>计数器溢出中断，记 IP 与栈</td>
+<td><code>perf record</code></td>
+</tr>
+<tr>
+<td>追踪</td>
+<td>tracepoint / kprobe / uprobe</td>
+<td><code>perf trace</code>、<code>perf probe</code></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">采样是<red>抽样</red>：样本够多才有统计意义，样本太少就是猜。这是 perf 的第一条纪律。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">能力边界</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">采样看到的热点是概率结论，1% 以内的差异先别下判断。</li>
+<li class="ml-8">用户态调用栈靠帧指针或 DWARF；<code>-O2</code> 默认省略帧指针，栈会断。</li>
+<li class="ml-8">内核符号受权限限制，<code>perf_event_paranoid</code> 说了算。</li>
+<li class="ml-8">虚拟机里 PMU 可能被宿主屏蔽，<code>cycles</code> 直接不可用。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">先确认“能测什么”，再问“为什么慢”。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">安装与权限</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">安装</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># Debian / Ubuntu：版本必须和内核对得上</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>linux-tools-common<span class="w"> </span>linux-tools-generic
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>linux-tools-<span class="k">$(</span>uname<span class="w"> </span>-r<span class="k">)</span>
+
+<span class="c1"># RHEL / CentOS / openEuler</span>
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>perf
+
+perf<span class="w"> </span>--version
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>perf</code> 与内核紧耦合：<red>用发行版打包的 perf</red>，不要自己随手编，否则 tracepoint 名字和格式字符串容易对不上。</p></div></div></section><section><div><h2 id="sysctl" class="text-xl mt-2 pb-2 font-sans">四个 sysctl 决定你能看到什么</h2>
+<table>
+<thead>
+<tr>
+<th>文件（省略 kernel.）</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>perf_event_paranoid</code></td>
+<td>≥2 看不到内核，-1 几乎全开</td>
+</tr>
+<tr>
+<td><code>kptr_restrict</code></td>
+<td>内核地址是否可见</td>
+</tr>
+<tr>
+<td><code>perf_event_max_sample_rate</code></td>
+<td>采样频率上限，超限降频</td>
+</tr>
+<tr>
+<td><code>perf_event_mlock_kb</code></td>
+<td>采样缓冲区锁定的内存</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>sysctl<span class="w"> </span>-w<span class="w"> </span>kernel.perf_event_paranoid<span class="o">=</span><span class="m">1</span>
+</code></pre></div></div></section><section><div><h2 id="u" class="text-xl mt-2 pb-2 font-sans">为什么输出里全是 <code>:u</code></h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>$<span class="w"> </span>perf<span class="w"> </span>stat<span class="w"> </span>--<span class="w"> </span>make
+
+<span class="m">83723</span>.452481<span class="w">   </span>task-clock:u<span class="w"> </span><span class="o">(</span>msec<span class="o">)</span><span class="w">   </span><span class="c1">#  1.004 CPUs utilized</span>
+<span class="m">229</span>,570,665,834<span class="w"> </span>cycles:u<span class="w">             </span><span class="c1">#  2.742 GHz</span>
+<span class="m">313</span>,163,853,778<span class="w"> </span>instructions:u<span class="w">       </span><span class="c1">#  1.36 insn per cycle</span>
+<span class="m">2</span>,078,861,393<span class="w"> </span>branch-misses:u<span class="w">        </span><span class="c1">#  2.98% of all branches</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>:u</code> 表示只统计用户态。看到它就要想到 <red>perf_event_paranoid 拦住了内核</red>，而不是“内核没开销”。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">容器与虚拟机</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">容器：要 <code>CAP_PERFMON</code>（或 <code>--privileged</code>），看别的进程还要 <code>--pid=host</code>。</li>
+<li class="ml-8">镜像里自带的 perf 常常与宿主内核不匹配，<red>用宿主的 perf 二进制</red>。</li>
+<li class="ml-8">虚拟机：<code>perf stat -e cycles true</code> 报 <code>&lt;not supported&gt;</code> 就是 vPMU 没开。</li>
+<li class="ml-8">云主机：多数只开放用户态计数，内核态采样要额外申请。</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">工作流</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">先定问题，再定命令</h2>
+<table>
+<thead>
+<tr>
+<th>你想知道</th>
+<th>第一条命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>快不快、卡在哪类资源</td>
+<td><code>perf stat</code></td>
+</tr>
+<tr>
+<td>哪个函数吃 CPU</td>
+<td><code>perf record -F 99 -g</code></td>
+</tr>
+<tr>
+<td>哪条指令在停等</td>
+<td><code>perf annotate</code></td>
+</tr>
+<tr>
+<td>谁在等锁、等 IO</td>
+<td><code>perf sched</code>、off-CPU 火焰图</td>
+</tr>
+<tr>
+<td>是不是伪共享</td>
+<td><code>perf c2c</code></td>
+</tr>
+<tr>
+<td>系统调用开销</td>
+<td><code>perf trace</code></td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四步法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="mf">1.</span><span class="w"> </span><span class="n">stat</span><span class="w">      </span><span class="n">定性</span><span class="err">：</span><span class="n">IPC</span><span class="err">、</span><span class="n">缓存</span><span class="err">、</span><span class="n">分支</span><span class="err">、</span><span class="n">上下文切换</span>
+<span class="mf">2.</span><span class="w"> </span><span class="n">record</span><span class="w">    </span><span class="n">定位</span><span class="err">：</span><span class="n">热函数</span><span class="err">、</span><span class="n">调用栈</span><span class="err">、</span><span class="n">火焰图</span>
+<span class="mf">3.</span><span class="w"> </span><span class="n">annotate</span><span class="w">  </span><span class="n">抠细节</span><span class="err">：</span><span class="n">热点指令</span><span class="err">、</span><span class="n">停等周期</span>
+<span class="mf">4.</span><span class="w"> </span><span class="n">专项</span><span class="w">      </span><span class="n">深挖</span><span class="err">：</span><span class="n">锁</span><span class="err">、</span><span class="n">调度</span><span class="err">、</span><span class="n">内存</span><span class="err">、</span><span class="kr">sys</span><span class="n">call</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">每一步都要能<red>否掉上一步的结论</red>，否则就只是在猜。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf-stat" class="text-2xl mt-2 font-sans">perf stat：先量出来</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">最小用法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>stat<span class="w"> </span>./app
+perf<span class="w"> </span>stat<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span>
+perf<span class="w"> </span>stat<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+perf<span class="w"> </span>stat<span class="w"> </span>--<span class="w"> </span>make<span class="w"> </span>-j8
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">默认统计八个指标：task-clock、context-switches、cpu-migrations、page-faults、cycles、instructions、branches、branch-misses。</li>
+<li class="ml-8">程序退出就结束；<code>-- sleep 5</code> 是给系统级统计一个时间窗。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">读指标</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>读法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>task-clock → CPUs utilized</td>
+<td>平均用满几个核</td>
+</tr>
+<tr>
+<td>cycles / instructions</td>
+<td>倒数即 IPC，&lt;1 说明在等</td>
+</tr>
+<tr>
+<td>cache-misses / cache-references</td>
+<td>缺失率 &gt;10% 查布局</td>
+</tr>
+<tr>
+<td>branch-misses</td>
+<td>&gt;5% 查分支预测</td>
+</tr>
+<tr>
+<td>context-switches</td>
+<td>多则查锁与绑核</td>
+</tr>
+<tr>
+<td>page-faults</td>
+<td>多则查分配与大页</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">IPC 是<red>第一指标</red>：先看它是 0.3 还是 2.5，决定后面查什么。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">事件语法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 多个事件</span>
+perf<span class="w"> </span>stat<span class="w"> </span>-e<span class="w"> </span>cache-misses,cache-references<span class="w"> </span>./app
+
+<span class="c1"># 只看用户态 / 只看内核态</span>
+perf<span class="w"> </span>stat<span class="w"> </span>-e<span class="w"> </span>cycles:u<span class="w"> </span>./app
+perf<span class="w"> </span>stat<span class="w"> </span>-e<span class="w"> </span>cycles:k<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span>
+
+<span class="c1"># 精确采样：p / pp / ppp 越高越精确（Intel PEBS）</span>
+perf<span class="w"> </span>record<span class="w"> </span>-e<span class="w"> </span>cycles:ppp<span class="w"> </span>./app
+
+<span class="c1"># 分组：组内事件被同时调度，比值才有意义</span>
+perf<span class="w"> </span>stat<span class="w"> </span>-e<span class="w"> </span><span class="s1">'{cycles,instructions}'</span><span class="w"> </span>./app
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>perf list</code> 看全集，<code>perf list hw</code>、<code>perf list tracepoint</code> 分类查。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">更多维度</h2>
+<table>
+<thead>
+<tr>
+<th>开关</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-d</code> / <code>-dd</code> / <code>-ddd</code></td>
+<td>依次加入 L1 与 LLC、TLB、预取事件</td>
+</tr>
+<tr>
+<td><code>-r 5</code></td>
+<td>重复 5 次，输出均值与方差</td>
+</tr>
+<tr>
+<td><code>-I 1000</code></td>
+<td>每 1000ms 打印一次增量，看时间序列</td>
+</tr>
+<tr>
+<td><code>--per-core</code> / <code>--per-thread</code></td>
+<td>按物理核 / 按线程聚合</td>
+</tr>
+<tr>
+<td><code>-G cgroup</code></td>
+<td>只统计某个容器（需系统级模式）</td>
+</tr>
+<tr>
+<td><code>-M TopdownL1</code></td>
+<td>用预定义指标组（Intel）</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>stat<span class="w"> </span>-d<span class="w"> </span>-d<span class="w"> </span>-r<span class="w"> </span><span class="m">5</span><span class="w"> </span>-I<span class="w"> </span><span class="m">1000</span><span class="w"> </span>./app
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">把测量存下来</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>stat<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>stat.data<span class="w"> </span>--<span class="w"> </span>./app
+perf<span class="w"> </span>stat<span class="w"> </span>report<span class="w"> </span>-i<span class="w"> </span>stat.data
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一次测量、多次解读；<red>把 stat.data 和 perf.data 一起归档</red>，复现时不用重跑业务。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf-top" class="text-2xl mt-2 font-sans">perf top：现场直播</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>top<span class="w">                     </span><span class="c1"># 全机</span>
+perf<span class="w"> </span>top<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span><span class="w">             </span><span class="c1"># 指定进程</span>
+perf<span class="w"> </span>top<span class="w"> </span>-g<span class="w">                  </span><span class="c1"># 展开调用链</span>
+perf<span class="w"> </span>top<span class="w"> </span>--sort<span class="w"> </span>dso,sym<span class="w">      </span><span class="c1"># 按模块与符号聚合</span>
+perf<span class="w"> </span>top<span class="w"> </span>-e<span class="w"> </span>cache-misses<span class="w">     </span><span class="c1"># 换事件：谁在制造缓存缺失</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">默认按 <code>cycles</code> 采样；界面里按 <code>?</code> 看快捷键。</li>
+<li class="ml-8">适合“先看一眼谁在跑”，不适合拿它下定量结论。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">现场直播的价值是<red>低成本排除</red>：一眼看到 <code>memcpy</code> 占 40%，就不用去查业务逻辑了。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf-record-report" class="text-2xl mt-2 font-sans">perf record / report：定位热函数</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">基本流程</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>record<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span><span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">30</span>
+perf<span class="w"> </span>report
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 不指定目标时默认 -a（全机），记得给结束条件</span>
+perf<span class="w"> </span>record<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">10</span>
+
+<span class="c1"># 指定输出文件，方便前后对比</span>
+perf<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>before.data<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>./app
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>-F 99</code> 是火焰图实践中验证过的折中：<red>开销可控，样本又够画图</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">频率还是周期</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>-F 99</code>：按频率采样，每秒 99 次，与主频无关，<red>推荐</red>。</li>
+<li class="ml-8"><code>-c 100000</code>：按周期采样，每 10 万个事件采一次，事件多就采得多。</li>
+<li class="ml-8"><code>-F max</code>：用内核允许的上限，超限会被限流。</li>
+<li class="ml-8"><code>--strict-freq</code>：设不上去就报错，而不是悄悄降级。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">结论可靠性和样本数直接挂钩：<red>总量不到 100 个样本，就别写进报告</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">调用栈怎么采</h2>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>要求</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fp</code>（默认）</td>
+<td>保留帧指针</td>
+<td>自研 C/C++</td>
+</tr>
+<tr>
+<td><code>dwarf</code></td>
+<td>不需帧指针</td>
+<td>三方库、-O2</td>
+</tr>
+<tr>
+<td><code>lbr</code></td>
+<td>Intel 硬件</td>
+<td>短栈、精确链</td>
+</tr>
+</tbody>
+</table>
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>fp</code> 最省，栈深度受 <code>kernel.perf_event_max_stack</code> 限制。</li>
+<li class="ml-8"><code>dwarf</code> 要拷贝栈，开销高，必须给栈大小。</li>
+<li class="ml-8"><code>lbr</code> 靠硬件记录分支，短栈最准。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>record<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>--call-graph<span class="w"> </span>dwarf,16384<span class="w"> </span>--<span class="w"> </span>./app
+perf<span class="w"> </span>record<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>--call-graph<span class="w"> </span>fp,32<span class="w"> </span>--<span class="w"> </span>./app
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>dwarf</code> 一定要给栈大小，<red>16KB 常常不够</red>；<code>fp</code> 则要程序真的保留了帧指针。</p></div></div></section><section><div><h2 id="report" class="text-xl mt-2 pb-2 font-sans">report 的读法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>report<span class="w"> </span>--stdio<span class="w">                   </span><span class="c1"># 无 TUI，方便管道处理</span>
+perf<span class="w"> </span>report<span class="w"> </span>--sort<span class="w"> </span>dso,sym<span class="w">            </span><span class="c1"># 按模块和符号聚合</span>
+perf<span class="w"> </span>report<span class="w"> </span>--percent-limit<span class="w"> </span><span class="m">1</span><span class="w">         </span><span class="c1"># 只看占比 1% 以上</span>
+perf<span class="w"> </span>report<span class="w"> </span>-g<span class="w"> </span>graph,0.5,caller<span class="w">       </span><span class="c1"># 调用图，只展开占比 &gt;0.5% 的</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>Children</strong>：含被调用者，回答“这条路径总共花了多少”。</li>
+<li class="ml-8"><strong>Self</strong>：只算自己，回答“指令到底花在谁身上”。</li>
+<li class="ml-8">默认按 Children 排序，<red>想看真正干活的函数要切到 Self</red>。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">对比前后两次采样</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>before.data<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>./app-before
+perf<span class="w"> </span>record<span class="w"> </span>-o<span class="w"> </span>after.data<span class="w">  </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>./app-after
+perf<span class="w"> </span>diff<span class="w"> </span>before.data<span class="w"> </span>after.data
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="gh">#</span> Event 'cycles'
+<span class="gh">#</span>
+# Baseline  Delta Abs  Shared Object   Symbol
+<span class="gh">#</span> ........  .........  ..............  ..................
+<span class="gh">#</span>
+     2.31%     +1.20%  [.] app         [.] process_batch
+    12.04%     -1.87%  [.] app         [.] hash_lookup
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">优化有没有效，<red>用 diff 说，不要用感觉说</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="perf-annotate" class="text-2xl mt-2 font-sans">perf annotate：看到指令这一层</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>annotate<span class="w"> </span>-i<span class="w"> </span>perf.data<span class="w"> </span>-s<span class="w"> </span>process_batch<span class="w"> </span>--stdio
+perf<span class="w"> </span>annotate<span class="w"> </span>-i<span class="w"> </span>perf.data<span class="w"> </span>-s<span class="w"> </span>process_batch<span class="w"> </span>-l
+</code></pre></div>
+
+<p class="font-serif my-1">输出是<red>反汇编加每行采样占比</red>（示意）：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>       │  mov    0x18(%rdi),%rax
+ 32.15 │  test   %rax,%rax
+       │  je     1a2f &lt;process_batch+0x4f&gt;
+ 41.02 │  mov    (%rax),%rdx
+       │  add    $0x8,%rax
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">加 <code>-l</code> 能把源码行对上来，<red>前提是编译时有 -g、系统里有 debuginfo</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">读注释视图的三条线索</h2>
+<ol>
+<li class="ml-8">热点集中在 <strong>load 指令</strong>：查数据布局、缓存行、指针追逐。</li>
+<li class="ml-8">热点集中在 <strong>分支指令</strong>：查可预测性，考虑改无分支写法。</li>
+<li class="ml-8">热点集中在 <strong>除法与取模</strong>：换移位或查表。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一句“这里慢，是因为这条指令在等内存”，比十句“这里好像有点慢”有用。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">火焰图</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三步生成</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 1. 采样</span>
+perf<span class="w"> </span>record<span class="w"> </span>-F<span class="w"> </span><span class="m">99</span><span class="w"> </span>-g<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span><span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">30</span>
+
+<span class="c1"># 2. 折叠栈</span>
+perf<span class="w"> </span>script<span class="w"> </span>&gt;<span class="w"> </span>out.perf
+git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>https://github.com/brendangregg/FlameGraph
+./FlameGraph/stackcollapse-perf.pl<span class="w"> </span>out.perf<span class="w"> </span>&gt;<span class="w"> </span>out.folded
+
+<span class="c1"># 3. 画图</span>
+./FlameGraph/flamegraph.pl<span class="w"> </span>--title<span class="w"> </span><span class="s2">"cpu profile"</span><span class="w"> </span>out.folded<span class="w"> </span>&gt;<span class="w"> </span>cpu.svg
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">怎么读</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8"><strong>宽度</strong>是采样占比，和颜色无关。</li>
+<li class="ml-8"><strong>上下</strong>是调用方向，下面的函数调用上面的。</li>
+<li class="ml-8"><strong>最上层</strong>是叶子，也就是真正在执行的地方。</li>
+<li class="ml-8">先找<red>最宽的平顶</red>，再顺着宽度往下追是谁调用的。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">颜色只用于区分栈帧，<red>不要用颜色判断热点</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常见变体</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># off-CPU：统计“没在跑”的时间花在哪</span>
+perf<span class="w"> </span>record<span class="w"> </span>-e<span class="w"> </span>sched:sched_switch<span class="w"> </span>-a<span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">10</span>
+
+<span class="c1"># 冰柱图：把调用方向翻过来看</span>
+./FlameGraph/flamegraph.pl<span class="w"> </span>--inverted<span class="w"> </span>out.folded<span class="w"> </span>&gt;<span class="w"> </span>icicle.svg
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">on-CPU 图回答“CPU 花在哪”，off-CPU 图回答“线程在哪睡着”，<red>两个都要看</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="off-cpu" class="text-2xl mt-2 font-sans">专项：调度与 off-CPU</h1></div></div></div></section><section><div><h2 id="off-cpu" class="text-xl mt-2 pb-2 font-sans">off-CPU 采样</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># sched_stat_* 需要内核统计开关</span>
+sudo<span class="w"> </span>sysctl<span class="w"> </span>-w<span class="w"> </span>kernel.sched_schedstats<span class="o">=</span><span class="m">1</span>
+
+perf<span class="w"> </span>record<span class="w"> </span>-e<span class="w"> </span>sched:sched_switch<span class="w"> </span>-e<span class="w"> </span>sched:sched_stat_sleep<span class="w"> </span><span class="se">\</span>
+<span class="w">            </span>-a<span class="w"> </span>-g<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">10</span>
+perf<span class="w"> </span>script
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">只采 <code>sched_switch</code> 也能画，但时间权重得自己算；<red>带上 <code>sched_stat_sleep</code> 才有睡眠时长</red>。</p></div></div></section><section><div><h2 id="perf-sched-cpu" class="text-xl mt-2 pb-2 font-sans">perf sched：谁在等 CPU</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>sched<span class="w"> </span>record<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">1</span>
+perf<span class="w"> </span>sched<span class="w"> </span>latency
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>Task                  | Runtime ms | Count | Avg delay ms  | Max delay ms
+-----------------------------------------------------------------------
+app:147736            |   2.804 ms |    66 | avg: 0.524 ms | max: 1.069 ms
+kworker/1:2-xfs:4649  |   0.012 ms |     1 | avg: 0.008 ms | max: 0.008 ms
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">Runtime：真正在 CPU 上跑的时间。</li>
+<li class="ml-8">Count 与 delay：就绪但排队等 CPU 的次数与时长。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>perf sched timehist</code> 看逐次调度事件，<code>perf sched map</code> 看每个核在跑谁。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">专项：锁、内存、伪共享</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">锁竞争</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>lock<span class="w"> </span>record<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+perf<span class="w"> </span>lock<span class="w"> </span>report
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">依赖内核的 lock 事件（<code>lock:lock_acquire</code> 等），不是所有内核都开着。</li>
+<li class="ml-8">报告给出<red>等待时间最长的锁</red>和调用栈。</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">内存访问层次</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>mem<span class="w"> </span>record<span class="w"> </span>-t<span class="w"> </span>load<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+perf<span class="w"> </span>mem<span class="w"> </span>report<span class="w"> </span>--sort<span class="o">=</span>mem,sym
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">告诉你 load 命中了 L1、LLC 还是 DRAM。</li>
+<li class="ml-8">需要硬件支持采样内存地址（如 Intel 的 <code>mem-loads</code>）。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>perf mem</code> 和 <code>perf c2c</code> 都依赖<red>精确事件（PEBS / IBS / SPE）</red>，不是每个平台都有。</p></div></div></section><section><div><h2 id="perf-c2c" class="text-xl mt-2 pb-2 font-sans">伪共享：perf c2c</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>c2c<span class="w"> </span>record<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+perf<span class="w"> </span>c2c<span class="w"> </span>report<span class="w"> </span>--stdio
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">原理：统计 <red>HITM（Hit Modified）</red>——一个核改了别的核正在用的缓存行。</li>
+<li class="ml-8">Intel 默认采 <code>mem-loads,ldlat=30/P</code> 与 <code>mem-stores/P</code>；Arm64 用 SPE；<red>AMD Zen3 不支持</red>。</li>
+<li class="ml-8">报告按缓存行聚合，直接给出冲突地址、函数和线程。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">两个线程各写各的变量却慢了三倍，<red>先查它们是不是同一行 64 字节</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">专项：系统调用与动态探针</h1></div></div></div></section><section><div><h2 id="perf-trace-strace" class="text-xl mt-2 pb-2 font-sans">perf trace：不一定非要 strace</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>perf<span class="w"> </span>trace<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span>
+perf<span class="w"> </span>trace<span class="w"> </span>-s<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span><span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span><span class="w">       </span><span class="c1"># 汇总模式</span>
+perf<span class="w"> </span>trace<span class="w"> </span>-e<span class="w"> </span>openat,read<span class="w"> </span>-p<span class="w"> </span><span class="m">1234</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">基于 tracepoint，对目标进程的干扰通常小于 strace。</li>
+<li class="ml-8"><code>-s</code> 给出每个系统调用的次数与耗时分布。</li>
+</ul></div></section><section><div><h2 id="perf-probe" class="text-xl mt-2 pb-2 font-sans">perf probe：不给代码加打印</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 内核函数（kprobe）</span>
+sudo<span class="w"> </span>perf<span class="w"> </span>probe<span class="w"> </span><span class="s1">'do_sys_open'</span>
+
+<span class="c1"># 用户态函数与偏移（uprobe）</span>
+sudo<span class="w"> </span>perf<span class="w"> </span>probe<span class="w"> </span>-x<span class="w"> </span>./app<span class="w"> </span><span class="s1">'process_batch'</span>
+sudo<span class="w"> </span>perf<span class="w"> </span>probe<span class="w"> </span>-x<span class="w"> </span>./app<span class="w"> </span><span class="s1">'main+12'</span>
+
+<span class="c1"># 查看与删除</span>
+sudo<span class="w"> </span>perf<span class="w"> </span>probe<span class="w"> </span>-l
+sudo<span class="w"> </span>perf<span class="w"> </span>probe<span class="w"> </span>-d<span class="w"> </span><span class="s1">'do_sys_open'</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>sudo<span class="w"> </span>perf<span class="w"> </span>record<span class="w"> </span>-e<span class="w"> </span>probe_app:process_batch<span class="w"> </span>-a<span class="w"> </span>--<span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">前提：<red>目标文件里这个符号还在</red>。被 strip 过的二进制，uprobe 就没得挂。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">数据管理与符号</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">采样文件</h2>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>perf record -o x.data</code></td>
+<td>指定输出文件</td>
+</tr>
+<tr>
+<td><code>perf report -i x.data</code></td>
+<td>读取指定文件</td>
+</tr>
+<tr>
+<td><code>perf buildid-list -i x.data</code></td>
+<td>列出用到的模块与 build-id</td>
+</tr>
+<tr>
+<td><code>perf archive</code></td>
+<td>打包数据与依赖模块</td>
+</tr>
+<tr>
+<td><code>perf script -F comm,pid,ip,sym</code></td>
+<td>导出文本，自行分析</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">换台机器分析时，<red>用 <code>perf archive</code> 把模块一起带走</red>，否则一半符号是 <code>&lt;unknown&gt;</code>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">符号缺失排查</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[unknown]</code></td>
+<td>二进制被 strip</td>
+<td>装 <code>-dbg</code> / <code>-debuginfo</code></td>
+</tr>
+<tr>
+<td>只有地址</td>
+<td>缺 vmlinux</td>
+<td>装 <code>kernel-debuginfo</code> 或 <code>--vmlinux</code></td>
+</tr>
+<tr>
+<td>栈断在半路</td>
+<td>缺帧指针或栈太小</td>
+<td><code>--call-graph dwarf,16384</code></td>
+</tr>
+<tr>
+<td>全是 <code>kallsyms</code></td>
+<td>权限不足</td>
+<td>降低 <code>perf_event_paranoid</code></td>
+</tr>
+<tr>
+<td>看不到静态函数</td>
+<td>符号被内联</td>
+<td>用 <code>-g3</code> 编译，或看上一层</td>
+</tr>
+</tbody>
+</table></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">常见坑</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">六个高频错误</h2>
+<ol>
+<li class="ml-8">程序跑太快，<code>perf record ./app</code> 只采到几十个样本。</li>
+<li class="ml-8"><code>-O2</code> 编译却用默认 <code>fp</code> 采栈，火焰图全是断掉的平顶。</li>
+<li class="ml-8">采样频率拉到 10 kHz，丢样本还被内核限流。</li>
+<li class="ml-8">容器里用镜像自带的 perf，内核版本不匹配。</li>
+<li class="ml-8">只看 on-CPU，CPU 利用率低的问题永远找不到。</li>
+<li class="ml-8">用平均值下结论，<red>p99 的问题要用 <code>-I</code> 看时间序列</red>。</li>
+</ol></div></section><section><div><h2 id="perf" class="text-xl mt-2 pb-2 font-sans">什么时候 perf 帮不上</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">需要精确到每条指令的周期归因：用 VTune 或硬件特定工具。</li>
+<li class="ml-8">GPU 与加速器上的瓶颈：perf 看不到。</li>
+<li class="ml-8">分布式链路的延迟：单机视角不够，需要链路追踪。</li>
+<li class="ml-8">内核太老、缺 tracepoint：只能升内核或换工具。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">选工具本身也是判断力的一部分。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">五句话</h2>
+<ol>
+<li class="ml-8"><code>perf stat</code> 先定性：IPC 小于 1 的在等，大于 2 的还在算。</li>
+<li class="ml-8"><code>perf record -F 99 -g</code> 是标配；采不到栈，先怀疑帧指针。</li>
+<li class="ml-8">火焰图看<red>宽度</red>不看颜色，平顶就是答案。</li>
+<li class="ml-8">CPU 用不满的问题，去 off-CPU、<code>perf sched</code>、<code>perf lock</code> 里找。</li>
+<li class="ml-8">结论要能被 <code>perf diff</code> 复现，否则只是印象。</li>
+</ol><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">下一步：把 perf 接进持续压测，用 <code>perf diff</code> 守住每一次发布。</p>
+</blockquote></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1>
+<ol>
+<li class="ml-8">用 <code>perf stat -d -r 5</code> 分别测快排与 <code>std::sort</code>，比较 IPC 与缓存缺失率。</li>
+<li class="ml-8">写一个 8 线程累加同一数组的 demo，用 <code>perf c2c</code> 找出伪共享地址。</li>
+<li class="ml-8">同一程序分别用 <code>--call-graph fp</code> 和 <code>dwarf,16384</code> 采样，解释火焰图差异。</li>
+<li class="ml-8">用 <code>perf sched latency</code> 找一次容器内的调度延迟抖动，定位到具体线程。</li>
+<li class="ml-8">用 <code>perf probe</code> 在 <code>malloc</code> 上挂 uprobe，统计分配次数。</li>
+<li class="ml-8">用 <code>perf diff</code> 对比优化前后，量化下降幅度。</li>
+</ol></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="perf 实战">1</span>
+        
+        <span class="nav-dot" data-h="1" title="为什么要 perf">2</span>
+        
+        <span class="nav-dot" data-h="2" title="安装与权限">3</span>
+        
+        <span class="nav-dot" data-h="3" title="工作流">4</span>
+        
+        <span class="nav-dot" data-h="4" title="perf stat：先量出来">5</span>
+        
+        <span class="nav-dot" data-h="5" title="perf top：现场直播">6</span>
+        
+        <span class="nav-dot" data-h="6" title="perf record / report：定位热函数">7</span>
+        
+        <span class="nav-dot" data-h="7" title="perf annotate：看到指令这一层">8</span>
+        
+        <span class="nav-dot" data-h="8" title="火焰图">9</span>
+        
+        <span class="nav-dot" data-h="9" title="专项：调度与 off-CPU">10</span>
+        
+        <span class="nav-dot" data-h="10" title="专项：锁、内存、伪共享">11</span>
+        
+        <span class="nav-dot" data-h="11" title="专项：系统调用与动态探针">12</span>
+        
+        <span class="nav-dot" data-h="12" title="数据管理与符号">13</span>
+        
+        <span class="nav-dot" data-h="13" title="常见坑">14</span>
+        
+        <span class="nav-dot" data-h="14" title="小结">15</span>
+        
+        <span class="nav-dot" data-h="15" title="练习">16</span>
+        
+        <span class="nav-dot" data-h="16" title="谢谢">17</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -201,7 +201,7 @@
 <li class="ml-8">参数怎么扫，才能证明“选对了”？</li>
 </ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">先把问题定义清楚</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">精确检索的代价</h2>
 <p class="font-serif my-1">给定 $N$ 个 $d$ 维向量，查询 top-$k$：</p>
-<p class="font-serif my-1">[ \text{cost}_{\text{exact}} = N \cdot d ]</p>
+<p class="font-serif my-1">\[ \text{cost}_{\text{exact}} = N \cdot d \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">1000 万 × 768 维 ≈ 每次查询 77 亿次乘加。</li>
 <li class="ml-8">单核约 1~5 GFLOPs 有效吞吐，一次查询就是秒级。</li>
@@ -241,7 +241,7 @@
 <p class="font-serif my-1">查询：
 1. 算查询向量到所有质心的距离，选最近的 $n_{\text{probe}}$ 个桶。
 2. 只在这几个桶里做精确距离计算。</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">代价公式</h2>
-<p class="font-serif my-1">[ \text{cost} \approx \underbrace{n_{\text{list}} \cdot d}<em _text_probe="">{\text{选桶}} + \underbrace{\frac{n</em> ]}}}{n_{\text{list}}} \cdot N \cdot d}_{\text{桶内精算}</p>
+<p class="font-serif my-1">\[ \text{cost} \approx \underbrace{n_{\text{list}} \cdot d}_{\text{选桶}} + \underbrace{\frac{n_{\text{probe}}}{n_{\text{list}}} \cdot N \cdot d}_{\text{桶内精算}} \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">选桶是 $O(n_{\text{list}} \cdot d)$，$n_{\text{list}}$ 太大时不可忽略。</li>
 <li class="ml-8">桶内扫描量由 $n_{\text{probe}} / n_{\text{list}}$ 决定。</li>
@@ -268,9 +268,9 @@
 <li class="ml-8">查询：从顶层贪心下降，第 0 层用大小为 <code>ef_search</code> 的候选队列做 best-first。</li>
 </ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">内存估算</h2>
 <p class="font-serif my-1">第 0 层边数上界：$N \cdot M \cdot 2$，每条边 4 字节。</p>
-<p class="font-serif my-1">[ \text{graph} \approx N \cdot M \cdot 2 \cdot 4\text{B} ]</p>
+<p class="font-serif my-1">\[ \text{graph} \approx N \cdot M \cdot 2 \cdot 4\text{B} \]</p>
 <p class="font-serif my-1">上层按抽样比例衰减，总量约为第 0 层的 $\frac{1}{1-1/M}$ 量级。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">例：$N=10^7$，$M=32$：</p>
-<p class="font-serif my-1">[ 10^7 \times 32 \times 2 \times 4 \approx 2.56\text{ GB} ]</p>
+<p class="font-serif my-1">\[ 10^7 \times 32 \times 2 \times 4 \approx 2.56\text{ GB} \]</p>
 <p class="font-serif my-1">再加上原始向量 $10^7 \times 768 \times 4 \approx 30\text{ GB}$。</p>
 <p class="font-serif my-1"><red>HNSW 的内存大头常常是原始向量，不是图。</red></p></div></div></section><section><div><h2 id="hnsw" class="text-xl mt-2 pb-2 font-sans">HNSW 的强项与软肋</h2>
 <p class="font-serif my-1">强项：

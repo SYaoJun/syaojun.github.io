@@ -323,7 +323,7 @@
 </ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">等等，那 LRU 岂不是永远不淘汰任何东西？</p></div><div class="fragment" data-fragment-index="2"><p class="font-serif my-1">对。<strong>这正是问题</strong>：如果把「被 attend」算作访问，所有 token 的访问时间几乎相同，LRU 退化成了 FIFO 或随机。</p>
 <p class="font-serif my-1"><red>访问计数是均匀的，但贡献度是高度偏斜的。</red></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">三类真实方法</h1></div></div></div></section><section><div><h2 id="h2o" class="text-xl mt-2 pb-2 font-sans">H2O：按累计注意力打分</h2>
 <p class="font-serif my-1">核心思想：保留<strong>累计注意力分数最高</strong>的 token。</p>
-<p class="font-serif my-1">[ \text{score}(t) = \sum_{s=1}^{T} a_{s,t} ]</p>
+<p class="font-serif my-1">\[ \text{score}(t) = \sum_{s=1}^{T} a_{s,t} \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">$a_{s,t}$：第 $s$ 步对第 $t$ 个 token 的注意力权重</li>
 <li class="ml-8">每次 decode 顺带累加，几乎零额外开销</li>

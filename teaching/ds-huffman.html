@@ -185,7 +185,7 @@ C = 1
 <li class="ml-8">前缀性质 ⇔ 所有字符都在叶子上，内部节点不存放字符。</li>
 </ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">哈夫曼算法</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">问题：什么形状的树最省？</h2>
 <p class="font-serif my-1">给定字符集 $C$ 和每个字符的频率 $f(c)$，编码的总长度为：</p>
-<p class="font-serif my-1">[ B(T) = \sum_{c \in C} f(c) \cdot d_T(c) ]</p>
+<p class="font-serif my-1">\[ B(T) = \sum_{c \in C} f(c) \cdot d_T(c) \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">$d_T(c)$ 是字符 $c$ 所在叶子的深度，也就是码长。</li>
 <li class="ml-8">目标：在所有前缀码对应的二叉树中，最小化 $B(T)$。</li>

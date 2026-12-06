@@ -979,6 +979,10 @@ li {
   background: #ff0000;
   box-shadow: 0 4px 10px -2px rgba(255, 0, 0, 0.3);
 }
+.contact-icon-github {
+  background: #24292f;
+  box-shadow: 0 4px 10px -2px rgba(36, 41, 47, 0.35);
+}
 
 .contact-info { min-width: 0; }
 .contact-title {

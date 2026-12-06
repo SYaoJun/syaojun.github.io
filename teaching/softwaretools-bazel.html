@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>Bazel 从入门到实战：BUILD、bzlmod 与缓存</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: safe center;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 5px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            border-top: 1px solid #ddd;
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 12px;
+            scrollbar-width: none;
+            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            pointer-events: none;
+        }
+
+        #section-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        #section-nav .nav-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 5px;
+            border-radius: 11px;
+            cursor: pointer;
+            color: #666;
+            background: #eee;
+            transition: all 0.2s;
+            pointer-events: auto;
+        }
+
+        #section-nav .nav-dot:hover {
+            background: #ccc;
+        }
+
+        #section-nav .nav-dot.active {
+            background: #268bd2;
+            color: #fff;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #268bd2;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+        .reveal .controls {
+            bottom: 62px;
+        }
+
+        .reveal .slide-number {
+            top: 56px;
+            right: 14px;
+            bottom: auto;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="bazel" class="text-2xl mt-2 font-sans">Bazel 从入门到实战</h1>
+<h1 id="build" class="text-2xl mt-2 font-sans">从 BUILD 文件到远程缓存</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">现场：构建为什么让人头疼</h1></div></div></div></section><section><div><h2 id="c" class="text-xl mt-2 pb-2 font-sans">一个所有 C++ 团队都见过的下午</h2>
+<p class="font-serif my-1">改了一个头文件里的常量，敲下 make，然后：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">20 分钟，全量重编。</li>
+<li class="ml-8">CI 上又从零编译一遍。</li>
+<li class="ml-8">本地能过，CI 报错，原因是依赖版本不一样。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">三次浪费指向同一件事：<red>构建系统不知道“什么变了”</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三类根因</h2>
+<table>
+<thead>
+<tr>
+<th>症状</th>
+<th>根因</th>
+<th>谁负责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>改一行等 20 分钟</td>
+<td>依赖粒度粗，头文件当文件而不是接口</td>
+<td>构建图</td>
+</tr>
+<tr>
+<td>CI 无法复用本地结果</td>
+<td>产物和环境耦合，不可寻址</td>
+<td>缓存键</td>
+</tr>
+<tr>
+<td>本地过、CI 挂</td>
+<td>构建动作读了未声明的环境</td>
+<td>封闭性</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">Make 用时间戳猜变化，CMake 负责生成构建脚本；<red>真正回答“要不要重编”的，一直是人</red>。</p></div></div></section><section><div><h2 id="bazel" class="text-xl mt-2 pb-2 font-sans">Bazel 的三个赌注</h2>
+<ol>
+<li class="ml-8"><strong>声明式依赖图</strong>：每个目标显式列出输入。</li>
+<li class="ml-8"><strong>内容寻址</strong>：输入内容决定缓存键，与路径、机器无关。</li>
+<li class="ml-8"><strong>执行沙箱</strong>：动作只能看见声明过的文件和环境。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这三条换来的不是“更快”，而是<red>“可信任的增量”</red>。快只是副产品。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">什么时候不该用</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">几十个文件的玩具工程：写 BUILD 比写代码久。</li>
+<li class="ml-8">依赖链里全是找不到规则的三方库。</li>
+<li class="ml-8">团队不接受“每个依赖必须显式声明”的纪律。</li>
+<li class="ml-8">需要在 Windows 上跑复杂自定义工具链（能，但贵）。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">Bazel 的成本是<red>纪律</red>，收益是<red>规模</red>。规模不够时，收益兑现不了。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">心智模型</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四个名词</h2>
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>含义</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>workspace</td>
+<td>仓库根，含 MODULE.bazel</td>
+<td><code>~/demo</code></td>
+</tr>
+<tr>
+<td>package</td>
+<td>含 BUILD 文件的目录</td>
+<td><code>src/</code></td>
+</tr>
+<tr>
+<td>target</td>
+<td>BUILD 里声明的一个目标</td>
+<td><code>//src:greet</code></td>
+</tr>
+<tr>
+<td>label</td>
+<td>指向 target 或文件的唯一名</td>
+<td><code>//src:greet</code></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一个目录只要有 BUILD 文件，就是（而且只是）一个包；<red>子目录不会自动归属父包</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个阶段</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">loading</span><span class="w">    </span><span class="err">读</span><span class="w"> </span><span class="n">BUILD</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="o">.</span><span class="n">bzl</span><span class="err">，展开成</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="err">图</span>
+<span class="w">   </span><span class="err">↓</span>
+<span class="n">analysis</span><span class="w">   </span><span class="err">为每个</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="err">决定</span><span class="w"> </span><span class="n">action</span><span class="err">（命令</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">输入</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">输出）</span>
+<span class="w">   </span><span class="err">↓</span>
+<span class="n">execution</span><span class="w">  </span><span class="err">执行</span><span class="w"> </span><span class="n">action</span><span class="err">，结果按内容哈希缓存</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">报错落在哪个阶段，决定了你该改 BUILD、改依赖，还是改代码。</p></div></div></section><section><div><h2 id="action" class="text-xl mt-2 pb-2 font-sans">action 是什么</h2>
+<p class="font-serif my-1">一条 action 的完整定义：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">命令行（含编译器绝对路径）</li>
+<li class="ml-8">输入文件（内容摘要）</li>
+<li class="ml-8">输出文件（路径）</li>
+<li class="ml-8">显式声明的环境变量</li>
+</ul>
+<p class="font-serif my-1">$$\text{ActionKey} = H(\text{command},\ \text{inputs},\ \text{outputs},\ \text{env})$$</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>没有列进 action 的东西，就不会进入缓存键</red>——这是“快”的来源，也是“脏结果”的来源。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三句话总结这一章</h2>
+<ol>
+<li class="ml-8">BUILD 文件不是脚本，是图的一部分。</li>
+<li class="ml-8">依赖写全，Bazel 才敢并行、才敢复用。</li>
+<li class="ml-8">缓存的可信边界，等于声明的边界。</li>
+</ol></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">最小工程</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">安装</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 推荐 bazelisk：按 .bazelversion 自动切换版本</span>
+brew<span class="w"> </span>install<span class="w"> </span>bazelisk
+bazel<span class="w"> </span>--version<span class="w">     </span><span class="c1"># 本文示例实测于 9.1.0</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">务必提交 <code>.bazelversion</code>：<red>版本差异会改变语义</red>，Bazel 9 就直接删掉了 WORKSPACE。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个文件跑起来</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">demo</span><span class="o">/</span>
+<span class="err">├──</span> <span class="kr">MODULE</span><span class="p">.</span><span class="n">bazel</span>
+<span class="err">├──</span> <span class="n">BUILD</span><span class="p">.</span><span class="n">bazel</span>
+<span class="err">└──</span> <span class="n">main</span><span class="p">.</span><span class="n">cc</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># MODULE.bazel：声明模块与依赖</span>
+<span class="n">module</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"demo"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">)</span>
+
+<span class="n">bazel_dep</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"rules_cc"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"0.2.8"</span><span class="p">)</span>
+</code></pre></div></div></section><section><div><h2 id="buildbazel" class="text-xl mt-2 pb-2 font-sans">BUILD.bazel</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">load</span><span class="p">(</span><span class="s2">"@rules_cc//cc:cc_binary.bzl"</span><span class="p">,</span> <span class="s2">"cc_binary"</span><span class="p">)</span>
+
+<span class="n">cc_binary</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"hello"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"main.cc"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>run<span class="w"> </span>//:hello
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>//:hello</code> 指根包里的 <code>hello</code>；<code>//</code> 永远是仓库根，不是文件系统根。</p></div></div></section><section><div><h2 id="bazel-9" class="text-xl mt-2 pb-2 font-sans">Bazel 9 的硬要求</h2>
+<p class="font-serif my-1">在 Bazel 9 上直接写 <code>cc_binary</code> 而不 load，会得到：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">Error</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">fail</span><span class="p">:</span>
+<span class="w">  </span><span class="n">This</span><span class="w"> </span><span class="n">rule</span><span class="w"> </span><span class="n">has</span><span class="w"> </span><span class="n">been</span><span class="w"> </span><span class="n">removed</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">Bazel</span><span class="o">.</span>
+<span class="w">  </span><span class="n">Please</span><span class="w"> </span><span class="n">add</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="err">`</span><span class="nb">load</span><span class="p">()</span><span class="err">`</span><span class="w"> </span><span class="n">statement</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">it</span><span class="o">.</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>cc_*</code> 已经整体迁到 <code>rules_cc</code>。旧写法 <code>load("@rules_cc//cc:defs.bzl", ...)</code> 还能用，新代码建议<red>一规则一文件</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">产物在哪</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel-bin/<span class="w">        </span><span class="c1"># 指向真实输出目录的符号链接</span>
+bazel-out/<span class="w">        </span><span class="c1"># 按配置分目录：darwin_arm64-fastbuild / darwin_arm64-opt</span>
+bazel-testlogs/<span class="w">   </span><span class="c1"># 每个测试的日志</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>info<span class="w"> </span>output_base<span class="w">    </span><span class="c1"># 真正的输出根，缓存与外部依赖都在这里</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">符号链接只是<red>方便</red>，不是契约：脚本里不要依赖它，用 <code>bazel cquery --output=files</code>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">命令速查</h2>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bazel build //src:app</code></td>
+<td>构建单个目标</td>
+</tr>
+<tr>
+<td><code>bazel build //...</code></td>
+<td>构建所有目标</td>
+</tr>
+<tr>
+<td><code>bazel run //src:app</code></td>
+<td>构建并运行</td>
+</tr>
+<tr>
+<td><code>bazel test //...</code></td>
+<td>跑测试</td>
+</tr>
+<tr>
+<td><code>bazel query 'deps(//src:app)'</code></td>
+<td>查依赖图</td>
+</tr>
+<tr>
+<td><code>bazel mod graph</code></td>
+<td>看模块依赖</td>
+</tr>
+<tr>
+<td><code>bazel clean --expunge</code></td>
+<td>清空输出与缓存</td>
+</tr>
+</tbody>
+</table></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">包、依赖、可见性</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个多包工程</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">demo</span><span class="o">/</span>
+<span class="err">├──</span> <span class="kr">MODULE</span><span class="p">.</span><span class="n">bazel</span>
+<span class="err">├──</span> <span class="n">src</span><span class="o">/</span><span class="n">BUILD</span><span class="p">.</span><span class="n">bazel</span>      <span class="o">#</span> <span class="err">包</span> <span class="o">//</span><span class="n">src</span>
+<span class="err">├──</span> <span class="n">src</span><span class="o">/</span><span class="n">greet</span><span class="p">.</span><span class="n">h</span>
+<span class="err">├──</span> <span class="n">src</span><span class="o">/</span><span class="n">greet</span><span class="p">.</span><span class="n">cc</span>
+<span class="err">├──</span> <span class="n">app</span><span class="o">/</span><span class="n">BUILD</span><span class="p">.</span><span class="n">bazel</span>      <span class="o">#</span> <span class="err">包</span> <span class="o">//</span><span class="n">app</span>
+<span class="err">└──</span> <span class="n">app</span><span class="o">/</span><span class="n">main</span><span class="p">.</span><span class="n">cc</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># src/BUILD.bazel</span>
+<span class="n">load</span><span class="p">(</span><span class="s2">"@rules_cc//cc:cc_library.bzl"</span><span class="p">,</span> <span class="s2">"cc_library"</span><span class="p">)</span>
+
+<span class="n">package</span><span class="p">(</span><span class="n">default_visibility</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"//visibility:public"</span><span class="p">])</span>
+
+<span class="n">cc_library</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet.cc"</span><span class="p">],</span>
+    <span class="n">hdrs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet.h"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div></div></section><section><div><h2 id="label" class="text-xl mt-2 pb-2 font-sans">label 的写法</h2>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>//src:greet</code></td>
+<td>包 <code>src</code> 里的目标 <code>greet</code></td>
+</tr>
+<tr>
+<td><code>//src</code></td>
+<td>等价于 <code>//src:src</code></td>
+</tr>
+<tr>
+<td><code>:greet</code></td>
+<td>当前包里的目标</td>
+</tr>
+<tr>
+<td><code>greet.h</code></td>
+<td>当前包里的文件</td>
+</tr>
+<tr>
+<td><code>@rules_cc//cc:cc_library.bzl</code></td>
+<td>外部仓库里的文件</td>
+</tr>
+<tr>
+<td><code>@//src:greet</code></td>
+<td>主仓库的显式写法，等价于 <code>//src:greet</code></td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>load()</code> 必须写在 BUILD 文件最前面，<red>在所有规则调用之前</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">可见性默认是私有的</h2>
+<p class="font-serif my-1">没写 <code>default_visibility</code> 时，跨包引用会失败：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>target '//src:greet' is not visible from target '//app:main'
+Recommendation: modify the visibility declaration ...
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>//visibility:private</code></td>
+<td>默认，仅本包可见</td>
+</tr>
+<tr>
+<td><code>//visibility:public</code></td>
+<td>全仓库可见</td>
+</tr>
+<tr>
+<td><code>//app:__pkg__</code></td>
+<td>只给 app 包</td>
+</tr>
+<tr>
+<td><code>//app:__subpackages__</code></td>
+<td>给 app 及其子包</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="deps-implementation_deps" class="text-xl mt-2 pb-2 font-sans">deps 与 implementation_deps</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">cc_library</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet"</span><span class="p">,</span>
+    <span class="n">hdrs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet.h"</span><span class="p">],</span>                        <span class="c1"># 对外接口</span>
+    <span class="n">implementation_deps</span> <span class="o">=</span> <span class="p">[</span><span class="s2">":greet_impl"</span><span class="p">],</span>     <span class="c1"># 只在实现里用</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8"><code>deps</code>：会传递，使用者能 include 它的头文件。</li>
+<li class="ml-8"><code>implementation_deps</code>：不传递，<red>头文件里的类型不会泄漏给使用者</red>。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">判断标准：头文件 include 了它，进 <code>deps</code>；只有 <code>.cc</code> 用，进 <code>implementation_deps</code>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个反模式</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">cc_library</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"everything"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="n">glob</span><span class="p">([</span><span class="s2">"**/*.cc"</span><span class="p">]),</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p class="font-serif my-1">三个后果：</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">任何文件变化都会让这个目标重新分析。</li>
+<li class="ml-8">包边界消失，<code>//...</code> 变成“构建整个宇宙”。</li>
+<li class="ml-8">依赖关系不可见，无法细粒度并行。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>目录结构就是依赖结构</red>；BUILD 文件是对它的显式确认。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="bzlmod" class="text-2xl mt-2 font-sans">外部依赖：bzlmod</h1></div></div></div></section><section><div><h2 id="workspace" class="text-xl mt-2 pb-2 font-sans">WORKSPACE 已经是历史</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Bazel 7：bzlmod 默认开启，WORKSPACE 兼容。</li>
+<li class="ml-8">Bazel 8：WORKSPACE 默认关闭。</li>
+<li class="ml-8">Bazel 9：<code>--enable_workspace</code> 这个开关都不存在了，残留的 WORKSPACE 被<red>直接忽略</red>。</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">看到老教程里的 <code>http_archive</code> + <code>WORKSPACE</code>，先确认它对应哪个 Bazel 版本。</p></div></div></section><section><div><h2 id="modulebazel" class="text-xl mt-2 pb-2 font-sans">MODULE.bazel</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">module</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"demo"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">)</span>
+
+<span class="n">bazel_dep</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"rules_cc"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"0.2.8"</span><span class="p">)</span>
+<span class="n">bazel_dep</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"googletest"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"1.17.0"</span><span class="p">)</span>
+
+<span class="c1"># 本地联调：把依赖指到隔壁目录</span>
+<span class="n">local_path_override</span><span class="p">(</span>
+    <span class="n">module_name</span> <span class="o">=</span> <span class="s2">"my_common"</span><span class="p">,</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="s2">"../my_common"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>mod<span class="w"> </span>graph<span class="w">     </span><span class="c1"># 看版本解析结果</span>
+bazel<span class="w"> </span>mod<span class="w"> </span>tidy<span class="w">      </span><span class="c1"># 按实际使用补/删 bazel_dep</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">版本是“取最高”，不是“先到先得”</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="nl">WARNING</span><span class="p">:</span><span class="w"> </span><span class="n">For</span><span class="w"> </span><span class="n">repository</span><span class="w"> </span><span class="err">'</span><span class="n">rules_cc</span><span class="err">'</span><span class="p">,</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="n">module</span><span class="w"> </span><span class="n">requires</span>
+<span class="n">module</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="n">rules_cc</span><span class="mf">@0.2.8</span><span class="p">,</span><span class="w"> </span><span class="n">but</span><span class="w"> </span><span class="n">got</span><span class="w"> </span><span class="n">rules_cc</span><span class="mf">@0.2.17</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">the</span>
+<span class="n">resolved</span><span class="w"> </span><span class="n">dependency</span><span class="w"> </span><span class="n">graph</span><span class="p">.</span>
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">每个 <code>bazel_dep</code> 声明的是<red>最低版本要求</red>，最终取所有要求中的最大值。</li>
+<li class="ml-8">警告不是错误，但说明你写的版本和实际用的不一致。</li>
+<li class="ml-8"><code>MODULE.bazel.lock</code> 要提交，团队和 CI 才能解析到同一张图。</li>
+</ul></div></section><section><div><h2 id="override" class="text-xl mt-2 pb-2 font-sans">四种 override</h2>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>archive_override</code></td>
+<td>用 tarball 覆盖某个模块</td>
+</tr>
+<tr>
+<td><code>git_override</code></td>
+<td>用 git 分支或 commit 覆盖</td>
+</tr>
+<tr>
+<td><code>single_version_override</code></td>
+<td>只改版本，或追加 patches</td>
+</tr>
+<tr>
+<td><code>local_path_override</code></td>
+<td>指向本地目录，联调内部库</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">override 是<red>临时止血</red>：最终要回到 registry 里的正式版本。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">生态的现实</h2>
+<p class="font-serif my-1">在 Bazel 9 上引用 googletest 1.17.0，<code>bazel test</code> 直接失败：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">Error</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">fail</span><span class="p">:</span>
+<span class="w">  </span><span class="n">This</span><span class="w"> </span><span class="n">rule</span><span class="w"> </span><span class="n">has</span><span class="w"> </span><span class="n">been</span><span class="w"> </span><span class="n">removed</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">Bazel</span><span class="o">.</span>
+<span class="w">  </span><span class="n">Please</span><span class="w"> </span><span class="n">add</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="err">`</span><span class="nb">load</span><span class="p">()</span><span class="err">`</span><span class="w"> </span><span class="n">statement</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">it</span><span class="o">.</span>
+</code></pre></div>
+
+<p class="font-serif my-1">原因：它的 BUILD 里还在用原生 <code>cc_library</code>。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">Bazel 8 → 9 的迁移期，<red>先验证依赖库是否适配</red>，再决定升不升。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="selectgenrule" class="text-2xl mt-2 font-sans">规则进阶：select、genrule、生成代码</h1></div></div></div></section><section><div><h2 id="genrule" class="text-xl mt-2 pb-2 font-sans">genrule：跑一条命令</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">genrule</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"notice"</span><span class="p">,</span>
+    <span class="n">outs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"notice.txt"</span><span class="p">],</span>
+    <span class="n">cmd</span> <span class="o">=</span> <span class="s2">"echo notice-for-$(COMPILATION_MODE) &gt; $@"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>build<span class="w"> </span>//src:notice
+cat<span class="w"> </span>bazel-bin/src/notice.txt<span class="w">     </span><span class="c1"># notice-for-fastbuild</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>$@</code> 是输出文件，<code>$(COMPILATION_MODE)</code> 是预定义变量；引用输入用 <red><code>$(location //x:y)</code></red>，不要手写路径。</p></div></div></section><section><div><h2 id="select" class="text-xl mt-2 pb-2 font-sans">select：按配置选参数</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">config_setting</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"opt_build"</span><span class="p">,</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"compilation_mode"</span><span class="p">:</span> <span class="s2">"opt"</span><span class="p">},</span>
+<span class="p">)</span>
+
+<span class="n">cc_library</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet_flags"</span><span class="p">,</span>
+    <span class="n">hdrs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet.h"</span><span class="p">],</span>
+    <span class="n">local_defines</span> <span class="o">=</span> <span class="n">select</span><span class="p">({</span>
+        <span class="s2">":opt_build"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GREET_FAST=1"</span><span class="p">],</span>
+        <span class="s2">"//conditions:default"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"GREET_FAST=0"</span><span class="p">],</span>
+    <span class="p">}),</span>
+<span class="p">)</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>//conditions:default</code> 必须写，否则<red>配置匹配不到时直接分析失败</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">生成的头文件放哪</h2>
+<p class="font-serif my-1">错误写法：把提供头文件的规则放进 <code>deps</code>：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>gen_version rule '//src:version_hdr' is misplaced here ...
+and '//src:version_hdr' does not have mandatory providers: 'CcInfo'
+</code></pre></div>
+
+<p class="font-serif my-1">正确写法：让它提供文件，再把 label 放进 <code>hdrs</code>：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">cc_library</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet_impl"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet.cc"</span><span class="p">],</span>
+    <span class="n">hdrs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">":version_hdr"</span><span class="p">],</span>     <span class="c1"># 生成的文件也算头文件</span>
+<span class="p">)</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>deps</code> 要的是 <red>CcInfo</red>，<code>hdrs</code> 要的是<red>文件</red>。两者别混。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">写一个自己的规则</h1></div></div></div></section><section><div><h2 id="toolsgen_versionbzl" class="text-xl mt-2 pb-2 font-sans">tools/gen_version.bzl</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">def</span><span class="w"> </span><span class="nf">_impl</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">declare_file</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">attr</span><span class="o">.</span><span class="n">header</span><span class="p">)</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="s1">'#pragma once</span><span class="se">\n</span><span class="s1">static const char kVersion[] = "</span><span class="si">{}</span><span class="s1">";</span><span class="se">\n</span><span class="s1">'</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">output</span> <span class="o">=</span> <span class="n">out</span><span class="p">,</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">attr</span><span class="o">.</span><span class="n">version</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">DefaultInfo</span><span class="p">(</span><span class="n">files</span> <span class="o">=</span> <span class="n">depset</span><span class="p">([</span><span class="n">out</span><span class="p">]))]</span>
+
+<span class="n">gen_version</span> <span class="o">=</span> <span class="n">rule</span><span class="p">(</span>
+    <span class="n">implementation</span> <span class="o">=</span> <span class="n">_impl</span><span class="p">,</span>
+    <span class="n">attrs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"header"</span><span class="p">:</span> <span class="n">attr</span><span class="o">.</span><span class="n">string</span><span class="p">(</span><span class="n">mandatory</span> <span class="o">=</span> <span class="kc">True</span><span class="p">),</span>
+        <span class="s2">"version"</span><span class="p">:</span> <span class="n">attr</span><span class="o">.</span><span class="n">string</span><span class="p">(</span><span class="n">mandatory</span> <span class="o">=</span> <span class="kc">True</span><span class="p">),</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">用起来</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">load</span><span class="p">(</span><span class="s2">"//tools:gen_version.bzl"</span><span class="p">,</span> <span class="s2">"gen_version"</span><span class="p">)</span>
+
+<span class="n">gen_version</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"version_hdr"</span><span class="p">,</span>
+    <span class="n">header</span> <span class="o">=</span> <span class="s2">"version.h"</span><span class="p">,</span>
+    <span class="n">version</span> <span class="o">=</span> <span class="s2">"1.2.3"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>build<span class="w"> </span>//src:version_hdr
+cat<span class="w"> </span>bazel-bin/src/version.h
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">#pragma once</span>
+<span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="nb">char</span><span class="w"> </span><span class="n">kVersion</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"1.2.3"</span><span class="p">;</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">规则的价值：<red>版本号成了一个有依赖、可缓存、可查询的 action</red>，而不是 CI 脚本里的一行 sed。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个容易踩的坑</h2>
+<p class="font-serif my-1"><code>tools/</code> 里有 <code>.bzl</code>，却没有 BUILD 文件：</p>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">Every</span><span class="w"> </span><span class="o">.</span><span class="n">bzl</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="n">must</span><span class="w"> </span><span class="n">have</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">corresponding</span><span class="w"> </span><span class="n">package</span><span class="p">,</span>
+<span class="n">but</span><span class="w"> </span><span class="s1">'//tools:gen_version.bzl'</span><span class="w"> </span><span class="n">does</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="n">have</span><span class="w"> </span><span class="n">one</span><span class="o">.</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>.bzl</code> 必须属于某个包。<red>空 BUILD 文件也算 BUILD 文件</red>，建一个就好。</p></div></div></section><section><div><h2 id="vs" class="text-xl mt-2 pb-2 font-sans">宏 vs 规则</h2>
+<table>
+<thead>
+<tr>
+<th/>
+<th>宏（def）</th>
+<th>规则（rule）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>执行时机</td>
+<td>loading，展开成多个 target</td>
+<td>analysis，生成 action</td>
+</tr>
+<tr>
+<td>能做什么</td>
+<td>拼参数、批量生成 target</td>
+<td>声明输入输出、跑命令、产出 provider</td>
+</tr>
+<tr>
+<td>可查询性</td>
+<td>展开后只剩 target</td>
+<td>有独立 provider，可被依赖</td>
+</tr>
+<tr>
+<td>适合</td>
+<td>约定（命名、默认参数）</td>
+<td>真正的构建逻辑</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">宏只负责展开成 target，<red>不产生 action</red>；真正的构建语义必须落在规则里。</p></div></div></section><section><div><h2 id="ctxactions" class="text-xl mt-2 pb-2 font-sans">ctx.actions 常用方法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">content</span><span class="p">)</span>          <span class="c1"># 直接写文件</span>
+<span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>                        <span class="c1"># 跑可执行文件</span>
+<span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">run_shell</span><span class="p">(</span><span class="n">command</span> <span class="o">=</span> <span class="s2">"..."</span><span class="p">)</span>      <span class="c1"># 跑 shell</span>
+<span class="n">ctx</span><span class="o">.</span><span class="n">actions</span><span class="o">.</span><span class="n">expand_template</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>            <span class="c1"># 模板替换</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">两条纪律：<red>只声明真正用到的输入</red>，<red>不读宿主机上的东西</red>。否则缓存立刻失真。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">测试</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">最小测试</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">load</span><span class="p">(</span><span class="s2">"@rules_cc//cc:cc_test.bzl"</span><span class="p">,</span> <span class="s2">"cc_test"</span><span class="p">)</span>
+
+<span class="n">cc_test</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet_test"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet_test.cc"</span><span class="p">],</span>
+    <span class="n">deps</span> <span class="o">=</span> <span class="p">[</span><span class="s2">":greet"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span><span class="nb">test</span><span class="w"> </span>//src:greet_test
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1">//src:greet_test      PASSED in 0.5s</span>
+<span class="n">Executed</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">test</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">test</span><span class="w"> </span><span class="n">passes</span><span class="p">.</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">测试也在沙箱里</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">测试只看得见 <code>srcs</code> / <code>deps</code> / <code>data</code> 里的文件。</li>
+<li class="ml-8">运行时读的配置、样本必须放进 <code>data</code>。</li>
+<li class="ml-8">runfiles 目录是测试的工作目录，不是仓库根。</li>
+</ul>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="n">cc_test</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet_test"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet_test.cc"</span><span class="p">],</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"testdata/cases.txt"</span><span class="p">],</span>
+    <span class="n">deps</span> <span class="o">=</span> <span class="p">[</span><span class="s2">":greet"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常用开关</h2>
+<table>
+<thead>
+<tr>
+<th>开关</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--test_output=errors</code></td>
+<td>只看失败测试的输出</td>
+</tr>
+<tr>
+<td><code>--test_filter=Greet.*</code></td>
+<td>只跑匹配的用例</td>
+</tr>
+<tr>
+<td><code>--runs_per_test=10</code></td>
+<td>连跑 10 次，查偶发</td>
+</tr>
+<tr>
+<td><code>--flaky_test_attempts=3</code></td>
+<td>失败重试，治不稳定</td>
+</tr>
+<tr>
+<td><code>--nocache_test_results</code></td>
+<td>强制重跑，不读缓存</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">测试缓存是个特性：输入没变就不重跑。调试时记得<red>显式关掉</red>。</p></div></div></section><section><div><h2 id="gtest" class="text-xl mt-2 pb-2 font-sans">接 gtest</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># MODULE.bazel</span>
+<span class="n">bazel_dep</span><span class="p">(</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"googletest"</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="s2">"1.17.0"</span><span class="p">)</span>
+
+<span class="c1"># BUILD.bazel</span>
+<span class="n">cc_test</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"greet_test"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"greet_test.cc"</span><span class="p">],</span>
+    <span class="n">deps</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">":greet"</span><span class="p">,</span>
+        <span class="s2">"@googletest//:gtest_main"</span><span class="p">,</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">留意上一章的兼容性提醒：<red>先确认规则库适配了当前 Bazel</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">缓存：让快变成常态</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四层复用</h2>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>位置</th>
+<th>命中条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>skyframe 内存</td>
+<td>Bazel server 进程</td>
+<td>图没变</td>
+</tr>
+<tr>
+<td>本地 action cache</td>
+<td><code>output_base</code></td>
+<td>输入摘要没变</td>
+</tr>
+<tr>
+<td>磁盘缓存</td>
+<td><code>--disk_cache</code></td>
+<td>跨 workspace 复用</td>
+</tr>
+<tr>
+<td>远程缓存</td>
+<td><code>--remote_cache</code></td>
+<td>跨机器、跨 CI 复用</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="clean" class="text-xl mt-2 pb-2 font-sans">实测：clean 之后并不用重编</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>build<span class="w"> </span>//src:app<span class="w"> </span>--disk_cache<span class="o">=</span>/tmp/bzl_disk
+bazel<span class="w"> </span>clean
+bazel<span class="w"> </span>build<span class="w"> </span>//src:app<span class="w"> </span>--disk_cache<span class="o">=</span>/tmp/bzl_disk
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>INFO: 16 processes: 4 disk cache hit, 12 internal.
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>4 个编译动作全部从磁盘缓存取回</red>。这就是 CI 能“不重编”的机制。</p></div></div></section><section><div><h2 id="bazelrc" class="text-xl mt-2 pb-2 font-sans">.bazelrc</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>common<span class="w"> </span>--announce_rc
+
+<span class="c1"># 本地磁盘缓存：反复 checkout 不再从零编译</span>
+build<span class="w"> </span>--disk_cache<span class="o">=</span>~/.cache/bazel-disk
+
+<span class="c1"># 远程缓存：团队共享</span>
+build<span class="w"> </span>--remote_cache<span class="o">=</span>grpcs://cache.example.com
+build<span class="w"> </span>--remote_instance_name<span class="o">=</span>main
+
+<span class="c1"># CI 上不要本地磁盘缓存，只信远程</span>
+build:ci<span class="w"> </span>--disk_cache<span class="o">=</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>build<span class="w"> </span>//...<span class="w"> </span>--config<span class="o">=</span>ci
+</code></pre></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">为什么不命中</h2>
+<table>
+<thead>
+<tr>
+<th>原因</th>
+<th>例子</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>非确定性输出</td>
+<td><code>date</code>、随机数、UUID</td>
+<td>改成显式输入，或接受永不命中</td>
+</tr>
+<tr>
+<td>绝对路径</td>
+<td><code>-I/Users/me/...</code></td>
+<td>用 <code>$(location)</code> 与相对路径</td>
+</tr>
+<tr>
+<td>读环境变量</td>
+<td><code>getenv("HOME")</code></td>
+<td>用 <code>--action_env</code> 显式声明</td>
+</tr>
+<tr>
+<td>未声明输入</td>
+<td>从 <code>/etc</code> 读配置</td>
+<td>变成 <code>data</code> 依赖</td>
+</tr>
+<tr>
+<td>配置切换</td>
+<td><code>-c opt</code> 与 <code>-c dbg</code></td>
+<td>本来就不该命中</td>
+</tr>
+<tr>
+<td>规则库升级</td>
+<td><code>rules_cc</code> 版本变化</td>
+<td>锁版本，接受一次失效</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">怎么定位</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="c1"># 看某条 action 的完整命令行、输入、输出</span>
+bazel<span class="w"> </span>aquery<span class="w"> </span>//src:greet_impl
+
+<span class="c1"># 对比两次构建的缓存键</span>
+bazel<span class="w"> </span>aquery<span class="w"> </span>--output<span class="o">=</span>textproto<span class="w"> </span>//src:greet_impl<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>actionkey
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">最可靠的办法：<red>同一份代码换台机器、清空缓存，两次 ActionKey 必须一致</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="cmake" class="text-2xl mt-2 font-sans">从 CMake 迁过来</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">概念对照</h2>
+<table>
+<thead>
+<tr>
+<th>CMake</th>
+<th>Bazel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add_library(foo ...)</code></td>
+<td><code>cc_library</code></td>
+</tr>
+<tr>
+<td><code>add_executable(app ...)</code></td>
+<td><code>cc_binary</code></td>
+</tr>
+<tr>
+<td><code>target_link_libraries(app foo)</code></td>
+<td><code>deps = [":foo"]</code></td>
+</tr>
+<tr>
+<td><code>target_include_directories</code></td>
+<td><code>includes</code> / <code>strip_include_prefix</code></td>
+</tr>
+<tr>
+<td><code>add_custom_command</code></td>
+<td><code>genrule</code> / 自定义规则</td>
+</tr>
+<tr>
+<td><code>enable_testing</code> + <code>add_test</code></td>
+<td><code>cc_test</code></td>
+</tr>
+<tr>
+<td><code>find_package(OpenSSL)</code></td>
+<td><code>bazel_dep</code> / <code>http_archive</code></td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">迁移顺序</h2>
+<ol>
+<li class="ml-8">先建 <code>MODULE.bazel</code>，只加 <code>rules_cc</code>。</li>
+<li class="ml-8">从<red>叶子库</red>开始：没有内部依赖的最好迁。</li>
+<li class="ml-8">每迁完一个包就跑 <code>bazel build //pkg:all</code>，别攒到最后。</li>
+<li class="ml-8">再迁二进制，最后迁测试。</li>
+<li class="ml-8">生成代码放最后：它最容易破坏封闭性。</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">完成标准不是“能编过”，而是<red>新旧产物行为一致</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个典型坑</h2>
+<p class="font-serif my-1"><strong>头文件路径</strong>
+旧工程把 <code>include/</code> 当 include root，代码里写 <code>#include "foo/bar.h"</code>；Bazel 里要 <code>strip_include_prefix = "include"</code>。</p>
+<p class="font-serif my-1"><strong>三方库没有 BUILD</strong>
+要么 <code>http_archive</code> + 自己写 BUILD，要么找官方 rules，要么用 pkg_config 类扩展。<red>别把 find_package 的思维带进来</red>。</p>
+<p class="font-serif my-1"><strong>顺序耦合</strong>
+旧构建里“先生成 b 再编 a”，Bazel 里必须显式建模成依赖，否则并行时随机失败。</p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">排错手册</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三条查询命令</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>query<span class="w">  </span><span class="s1">'deps(//src:app)'</span><span class="w">      </span><span class="c1"># 依赖图，不看配置</span>
+bazel<span class="w"> </span>cquery<span class="w"> </span><span class="s1">'deps(//src:app)'</span><span class="w">      </span><span class="c1"># 带配置的依赖图</span>
+bazel<span class="w"> </span>aquery<span class="w"> </span><span class="s1">'//src:greet_impl'</span><span class="w">     </span><span class="c1"># 真正要执行的 action</span>
+</code></pre></div>
+
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>$<span class="w"> </span>bazel<span class="w"> </span>query<span class="w"> </span><span class="s1">'somepath(//src:app, //src:version_hdr)'</span>
+//src:app
+//src:greet
+//src:greet_impl
+//src:version_hdr
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>query</code> 答“谁依赖谁”，<code>cquery</code> 答“这个配置下依赖谁”，<code>aquery</code> 答“到底跑什么命令”。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">常见报错</h2>
+<table>
+<thead>
+<tr>
+<th>报错</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no such target '//x:y'</code></td>
+<td>包内有 BUILD，但没有这个 name</td>
+</tr>
+<tr>
+<td><code>no such package 'x'</code></td>
+<td>目录下没有 BUILD 文件</td>
+</tr>
+<tr>
+<td><code>Every .bzl file must have ... package</code></td>
+<td><code>.bzl</code> 所在目录缺 BUILD</td>
+</tr>
+<tr>
+<td><code>does not have mandatory providers: 'CcInfo'</code></td>
+<td>生成文件放错属性</td>
+</tr>
+<tr>
+<td><code>'xx.h' file not found</code> + sandbox</td>
+<td>头文件没进 <code>deps</code> / <code>hdrs</code></td>
+</tr>
+<tr>
+<td><code>not visible from target</code></td>
+<td>可见性没开</td>
+</tr>
+<tr>
+<td><code>Cycle in dependency graph</code></td>
+<td>目标互相依赖</td>
+</tr>
+</tbody>
+</table></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个调试开关</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>build<span class="w"> </span>//src:app<span class="w"> </span>--verbose_failures<span class="w">   </span><span class="c1"># 打印完整的失败命令</span>
+bazel<span class="w"> </span>build<span class="w"> </span>//src:app<span class="w"> </span>--sandbox_debug<span class="w">      </span><span class="c1"># 保留沙箱目录，进去看现场</span>
+bazel<span class="w"> </span>build<span class="w"> </span>//src:app<span class="w"> </span>-s<span class="w">                   </span><span class="c1"># 打印每条 action 的命令</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">沙箱报“文件找不到”时，<red><code>--sandbox_debug</code> 比猜快十倍</red>。</p></div></div></section><section><div><h2 id="bazel" class="text-xl mt-2 pb-2 font-sans">还不行就查 Bazel 自己</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>bazel<span class="w"> </span>info<span class="w">                  </span><span class="c1"># 输出根、执行根、当前配置</span>
+bazel<span class="w"> </span>info<span class="w"> </span>output_base<span class="w">      </span><span class="c1"># 缓存与外部依赖所在</span>
+bazel<span class="w"> </span>dump<span class="w"> </span>--action_cache<span class="w">   </span><span class="c1"># 缓存里到底有什么</span>
+bazel<span class="w"> </span>clean<span class="w"> </span>--expunge<span class="w">       </span><span class="c1"># 连 server 一起清（谨慎）</span>
+</code></pre></div><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><code>--expunge</code> 之后第一次构建非常慢，<red>不要当常规手段</red>。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">五句话</h2>
+<ol>
+<li class="ml-8">BUILD 是图，不是脚本；依赖写全，才敢并行和复用。</li>
+<li class="ml-8">包边界就是依赖边界，<code>visibility</code> 默认私有是保护而非阻碍。</li>
+<li class="ml-8">生成代码要建模成 action：放进 <code>hdrs</code> 或 <code>srcs</code>，别塞进 <code>deps</code>。</li>
+<li class="ml-8">缓存可信的前提是封闭：不读环境、不写绝对路径、不用当前时间。</li>
+<li class="ml-8">迁移顺序永远是<red>先叶子、后主干、最后生成代码</red>。</li>
+</ol><div class="fragment" data-fragment-index="1"><blockquote>
+<p class="font-serif my-1">下一节：把 Bazel 接进 CI，用远程缓存把“编译”变成“下载”。</p>
+</blockquote></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1>
+<ol>
+<li class="ml-8">给 demo 工程补一个 <code>//app:tool</code>，用 <code>somepath</code> 证明它确实依赖 <code>//src:version_hdr</code>。</li>
+<li class="ml-8">故意 include 一个未声明的头文件，记录沙箱报错，再用 <code>--sandbox_debug</code> 进入沙箱看目录。</li>
+<li class="ml-8">给 <code>gen_version</code> 增加一个 <code>attr.label</code> 模板输入，改用 <code>ctx.actions.expand_template</code> 实现。</li>
+<li class="ml-8">用 <code>select</code> 让 <code>-c opt</code> 打开 <code>-DGREET_FAST=1</code>，再用 <code>aquery</code> 证明命令行真的变了。</li>
+<li class="ml-8">开 <code>--disk_cache</code>，<code>bazel clean</code> 后对比两次构建的 <code>ActionKey</code> 与耗时，解释差异。</li>
+<li class="ml-8">把一个 CMake 小工程（两库 + 一可执行 + 一个测试）迁到 Bazel，记录踩到的三个坑。</li>
+</ol></div></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">谢谢</h1></div></div></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-dot" data-h="0" title="Bazel 从入门到实战">1</span>
+        
+        <span class="nav-dot" data-h="1" title="现场：构建为什么让人头疼">2</span>
+        
+        <span class="nav-dot" data-h="2" title="心智模型">3</span>
+        
+        <span class="nav-dot" data-h="3" title="最小工程">4</span>
+        
+        <span class="nav-dot" data-h="4" title="包、依赖、可见性">5</span>
+        
+        <span class="nav-dot" data-h="5" title="外部依赖：bzlmod">6</span>
+        
+        <span class="nav-dot" data-h="6" title="规则进阶：select、genrule、生成代码">7</span>
+        
+        <span class="nav-dot" data-h="7" title="写一个自己的规则">8</span>
+        
+        <span class="nav-dot" data-h="8" title="测试">9</span>
+        
+        <span class="nav-dot" data-h="9" title="缓存：让快变成常态">10</span>
+        
+        <span class="nav-dot" data-h="10" title="从 CMake 迁过来">11</span>
+        
+        <span class="nav-dot" data-h="11" title="排错手册">12</span>
+        
+        <span class="nav-dot" data-h="12" title="小结">13</span>
+        
+        <span class="nav-dot" data-h="13" title="练习">14</span>
+        
+        <span class="nav-dot" data-h="14" title="谢谢">15</span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var nav = document.getElementById('section-nav');
+            var dots = document.querySelectorAll('#section-nav .nav-dot');
+            dots.forEach(function(dot) {
+                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            });
+            var active = nav.querySelector('.nav-dot.active');
+            if (active) {
+                nav.scrollTo({
+                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
+            dot.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>
