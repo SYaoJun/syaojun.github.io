@@ -232,14 +232,14 @@
 <li class="ml-8">命中 B2：说明频繁访问的页被淘汰了 → <red>p 减小</red>，多给频率。</li>
 </ul>
 <p class="font-serif my-1">命中 B1 时：</p>
-<p class="font-serif my-1">[
+<p class="font-serif my-1">\[
  p \leftarrow \min\left(c,\ p + \max\left(1, \frac{|B2|}{|B1|}\right)\right)
-]</p>
+\]</p>
 <p class="font-serif my-1">命中 B2 时：</p>
-<p class="font-serif my-1">[
+<p class="font-serif my-1">\[
  p \leftarrow \max\left(0,\ p - \max\left(1, \frac{|B1|}{|B2|}\right)\right)
-]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">调整幅度与两个幽灵列表的长度比挂钩：<red>哪边欠得越多，往哪边补得越快</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">不变式</h2>
-<p class="font-serif my-1">[ |T1| + |T2| \le c, \qquad |T1| + |B1| \le c ]</p>
+\]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">调整幅度与两个幽灵列表的长度比挂钩：<red>哪边欠得越多，往哪边补得越快</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">不变式</h2>
+<p class="font-serif my-1">\[ |T1| + |T2| \le c, \qquad |T1| + |B1| \le c \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">缓存总容量为 $c$ 个页。</li>
 <li class="ml-8">幽灵列表总长度不超过 $c$。</li>
@@ -403,7 +403,7 @@
 - 报告：命中率、字节命中率、按时间段切片。</p>
 <p class="font-serif my-1">常用公开 trace：ARC 论文 trace、MSR Cambridge、SPC、Twitter cache trace。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">注意：trace 要包含<red>冷启动段</red>，否则命中率虚高。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">第二层：合成负载</h2>
 <p class="font-serif my-1">构造可控的访问分布：</p>
-<p class="font-serif my-1">[ P(i) = \frac{1/i^{\alpha}}{\sum_j 1/j^{\alpha}} \quad (\text{Zipf}) ]</p>
+<p class="font-serif my-1">\[ P(i) = \frac{1/i^{\alpha}}{\sum_j 1/j^{\alpha}} \quad (\text{Zipf}) \]</p>
 <p class="font-serif my-1">再叠加：
 - 周期性全扫描（每 $T$ 秒扫一遍全量）。
 - 工作集突变（第 $k$ 段切换到另一批热点）。</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这一层不是为了证明“更快”，而是为了证明<red>“不会崩”</red>。</p></div></div></section><section><div><h2 id="shadow-cache" class="text-xl mt-2 pb-2 font-sans">第三层：Shadow cache</h2>

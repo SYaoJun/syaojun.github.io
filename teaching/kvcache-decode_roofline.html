@@ -185,7 +185,7 @@
 </tr>
 </tbody>
 </table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">如果算力真的用满了，一个 token 只需要：</p>
-<p class="font-serif my-1">[ \frac{2 \times 7 \times 10^9}{312 \times 10^{12}} \approx 45\ \mu s ]</p>
+<p class="font-serif my-1">\[ \frac{2 \times 7 \times 10^9}{312 \times 10^{12}} \approx 45\ \mu s \]</p>
 <p class="font-serif my-1">也就是 <strong>22000 token/s</strong>。</p>
 <p class="font-serif my-1">实际是 30 token/s。<red>差了 700 倍。</red></p></div></div></section><section><div><h2 id="100" class="text-xl mt-2 pb-2 font-sans">利用率 100% 到底在说什么</h2>
 <p class="font-serif my-1"><code>nvidia-smi</code> 的「GPU 利用率」定义是：</p>
@@ -200,14 +200,14 @@
 </ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>「忙」和「有用」是两件事。</red></p>
 <p class="font-serif my-1">一个 <code>cudaMemcpy</code> 也能让利用率显示 100%。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">先建立一把尺子</h1></div></div></div></section><section><div><h2 id="roofline" class="text-xl mt-2 pb-2 font-sans">Roofline：两个上限，取小的那个</h2>
 <p class="font-serif my-1">任何 kernel 的性能，被两条线夹住：</p>
-<p class="font-serif my-1">[ \text{性能} \le \min \left( \text{算力峰值},\ \text{带宽} \times \text{算术强度} \right) ]</p>
+<p class="font-serif my-1">\[ \text{性能} \le \min \left( \text{算力峰值},\ \text{带宽} \times \text{算术强度} \right) \]</p>
 <p class="font-serif my-1">其中：</p>
-<p class="font-serif my-1">[ \text{算术强度} = \frac{\text{FLOPs}}{\text{Bytes}} ]</p><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<p class="font-serif my-1">\[ \text{算术强度} = \frac{\text{FLOPs}}{\text{Bytes}} \]</p><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
 <li class="ml-8">算术强度低 → 卡在带宽上（memory-bound）</li>
 <li class="ml-8">算术强度高 → 卡在算力上（compute-bound）</li>
 </ul>
 <p class="font-serif my-1">两者相等的那一点，叫 <strong>平衡点</strong>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三张卡的平衡点</h2>
-<p class="font-serif my-1">[ \text{平衡点} = \frac{\text{算力峰值}}{\text{带宽}} ]</p>
+<p class="font-serif my-1">\[ \text{平衡点} = \frac{\text{算力峰值}}{\text{带宽}} \]</p>
 <table>
 <thead>
 <tr>
@@ -239,22 +239,22 @@
 </tbody>
 </table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">记住这几个数。后面所有的账，都是拿实际算术强度去和它们比。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="decode" class="text-2xl mt-2 font-sans">算 decode 这笔账</h1></div></div></div></section><section><div><h2 id="token" class="text-xl mt-2 pb-2 font-sans">一个 token 要做多少计算</h2>
 <p class="font-serif my-1">前向传播的浮点运算量，经验公式：</p>
-<p class="font-serif my-1">[ \text{FLOPs} \approx 2 \times P ]</p>
+<p class="font-serif my-1">\[ \text{FLOPs} \approx 2 \times P \]</p>
 <ul class="list-disc font-serif">
 <li class="ml-8">乘加算 2 次运算</li>
 <li class="ml-8">7B 模型 ≈ <strong>14 GFLOPs</strong> / token</li>
 </ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">这个数字很稳，不同模型结构差异在 20% 以内。</p></div></div></section><section><div><h2 id="token" class="text-xl mt-2 pb-2 font-sans">一个 token 要搬多少数据</h2>
 <p class="font-serif my-1">FP16 下，每个参数 2 字节：</p>
-<p class="font-serif my-1">[ \text{Bytes} = P \times 2 = 7 \times 10^9 \times 2 = 14\ \text{GB} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">关键点：<strong>decode 每生成一个 token，都要把全部权重从显存读进 SM 一遍。</strong></p>
+<p class="font-serif my-1">\[ \text{Bytes} = P \times 2 = 7 \times 10^9 \times 2 = 14\ \text{GB} \]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">关键点：<strong>decode 每生成一个 token，都要把全部权重从显存读进 SM 一遍。</strong></p>
 <p class="font-serif my-1">权重没有任何复用机会——因为一次只算一个 token。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">算算术强度</h2>
-<p class="font-serif my-1">[ \text{AI} = \frac{14 \times 10^9}{14 \times 10^9} = 1\ \text{FLOP/byte} ]</p>
+<p class="font-serif my-1">\[ \text{AI} = \frac{14 \times 10^9}{14 \times 10^9} = 1\ \text{FLOP/byte} \]</p>
 <p class="font-serif my-1">对比 A100 的平衡点 153：</p>
-<p class="font-serif my-1">[ \frac{1}{153} \approx 0.65\% ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>decode 阶段的算术强度，只有平衡点的 0.65%。</red></p>
+<p class="font-serif my-1">\[ \frac{1}{153} \approx 0.65\% \]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1"><red>decode 阶段的算术强度，只有平衡点的 0.65%。</red></p>
 <p class="font-serif my-1">GPU 不是在算，是在<strong>搬</strong>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">换算成时间</h2>
 <p class="font-serif my-1">每生成一个 token，至少要读完 14 GB 权重：</p>
-<p class="font-serif my-1">[ \frac{14\ \text{GB}}{2039\ \text{GB/s}} \approx 6.9\ \text{ms} ]</p>
+<p class="font-serif my-1">\[ \frac{14\ \text{GB}}{2039\ \text{GB/s}} \approx 6.9\ \text{ms} \]</p>
 <p class="font-serif my-1">理论上限：</p>
-<p class="font-serif my-1">[ \frac{1}{6.9\ \text{ms}} \approx 145\ \text{token/s} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">实际 30~40 token/s。</p>
+<p class="font-serif my-1">\[ \frac{1}{6.9\ \text{ms}} \approx 145\ \text{token/s} \]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">实际 30~40 token/s。</p>
 <p class="font-serif my-1">剩下的 3~4 倍差距来自：KV cache 读取、kernel launch、采样、Python 开销。<strong>但量级由带宽决定，这个结论不会变。</strong></p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="prefill-decode" class="text-2xl mt-2 font-sans">Prefill 和 Decode 是两个世界</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个矩阵，一个向量</h2>
 <table>
 <thead>
@@ -301,11 +301,11 @@
 </ul>
 <p class="font-serif my-1"><red>不理解 prefill/decode 的本质差异，上面每一个概念都只能死记。</red></p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="batch" class="text-2xl mt-2 font-sans">Batch 能救多少</h1></div></div></div></section><section><div><h2 id="batch" class="text-xl mt-2 pb-2 font-sans">Batch 提高算术强度的原理</h2>
 <p class="font-serif my-1">batch = $b$ 时，权重读一次，算 $b$ 个 token：</p>
-<p class="font-serif my-1">[ \text{AI}(b) = \frac{2Pb}{2P} = b\ \text{FLOP/byte} ]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">算术强度随 batch <strong>线性增长</strong>。</p>
+<p class="font-serif my-1">\[ \text{AI}(b) = \frac{2Pb}{2P} = b\ \text{FLOP/byte} \]</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">算术强度随 batch <strong>线性增长</strong>。</p>
 <p class="font-serif my-1">要让 A100 达到平衡点：</p>
-<p class="font-serif my-1">[ b \approx 153 ]</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">但显存不答应</h2>
+<p class="font-serif my-1">\[ b \approx 153 \]</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">但显存不答应</h2>
 <p class="font-serif my-1">batch 增大，KV cache 同步增大：</p>
-<p class="font-serif my-1">[ \text{KV}(b) = b \times \text{seq} \times 2 \times L \times H \times D \times 2\ \text{bytes} ]</p>
+<p class="font-serif my-1">\[ \text{KV}(b) = b \times \text{seq} \times 2 \times L \times H \times D \times 2\ \text{bytes} \]</p>
 <p class="font-serif my-1">以 7B 模型（32 层、32 头、128 维、FP16）为例，<strong>每个 token 的 KV cache 是 512 KB</strong>：</p>
 <table>
 <thead>

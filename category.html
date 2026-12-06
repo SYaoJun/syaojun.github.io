@@ -31,7 +31,6 @@ skip_link: Skip to main content
     <thead>
       <tr>
         <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Slides</th>
         <th scope="col" class="col-resource">Video</th>
         <th scope="col" class="col-resource">Blog</th>
         <th scope="col" class="col-resource">Code</th>
@@ -55,9 +54,6 @@ skip_link: Skip to main content
             {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
           </td>
           <td class="col-resource">
-            {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
-          </td>
-          <td class="col-resource">
             {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
           </td>
           <td class="col-resource">
@@ -71,7 +67,7 @@ skip_link: Skip to main content
         {% endfor %}
       {% else %}
         <tr>
-          <td colspan="6" class="empty-row">No content yet.</td>
+          <td colspan="5" class="empty-row">No content yet.</td>
         </tr>
       {% endif %}
     </tbody>

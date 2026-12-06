@@ -43,7 +43,6 @@ skip_link: Skip to main content
     <thead>
       <tr>
         <th scope="col">Title</th>
-        <th scope="col" class="col-resource">Slides</th>
         <th scope="col" class="col-resource">Video</th>
         <th scope="col" class="col-resource">Blog</th>
         <th scope="col" class="col-resource">Code</th>
@@ -58,11 +57,12 @@ skip_link: Skip to main content
       {% assign code = item.code | default: "" | strip %}
       <tr>
         <td>
+          {% if slides != "" %}
+          <a href="{{ slides | relative_url }}">{{ item.title | escape }}</a>
+          {% else %}
           {{ item.title | escape }}
+          {% endif %}
           {% if item.desc %}<div class="row-desc">{{ item.desc }}</div>{% endif %}
-        </td>
-        <td class="col-resource">
-          {% if slides != "" %}<a href="{{ slides | relative_url }}">Slides</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
         </td>
         <td class="col-resource">
           {% if video != "" %}<a href="{{ video }}" target="_blank" rel="noopener">Video</a>{% else %}<span class="muted">&mdash;</span>{% endif %}
@@ -79,7 +79,7 @@ skip_link: Skip to main content
 
       {% if timeline.size == 0 %}
       <tr>
-        <td colspan="6" class="empty-row">No content yet.</td>
+        <td colspan="5" class="empty-row">No content yet.</td>
       </tr>
       {% endif %}
     </tbody>

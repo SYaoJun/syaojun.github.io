@@ -52,14 +52,14 @@
   slides: /teaching/db-pg_debug_for_buffer_pool.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/pg16/tree/main/src/backend/storage/buffer'
   date: ''
 - title: 可编程网络RDMA
   domain: Database Systems
   slides: /teaching/db-rdma.html
   video: https://www.bilibili.com/video/BV1cTBgYYE5L
   blog: /2024/12/13/db-rdma.html
-  code: ''
+  code: 'https://github.com/SYaoJun/rdma-example'
   date: '2024-12-13'
 - title: Zvec 向量数据库
   domain: Database Systems
@@ -80,7 +80,7 @@
   slides: /teaching/perf-hnsw_vs_ivfflat.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/indexes'
   date: ''
 - title: ARC 淘汰策略：适用场景、调优与验证
   domain: Performance Engineering
@@ -152,6 +152,13 @@
   blog: ''
   code: ''
   date: ''
+- title: 'KV Cache 压测：TTFT、TPOT 与命中率怎么测准'
+  domain: LLM Inference
+  slides: /teaching/kvcache-kv_benchmark.html
+  video: ''
+  blog: ''
+  code: ''
+  date: ''
 - title: Basic Paxos算法
   domain: Distributed Systems
   slides: /teaching/ds-basic_paxos.html
@@ -178,14 +185,14 @@
   slides: /teaching/c-c_function_pointer.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/C/tree/main/CallBackFunction'
   date: '2024-07-09'
 - title: C++后台面经【原始真解篇】
   domain: C Programming
   slides: /teaching/c-c_pointer_and_struct.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/cpp_Interview'
   date: ''
 - title: C/C++字符串设计与实现
   domain: C Programming
@@ -199,28 +206,28 @@
   slides: /teaching/c-c_sync_disk.html
   video: https://www.bilibili.com/video/BV1th4y1D7eG
   blog: /2023/08/21/c-c_sync_disk.html
-  code: ''
+  code: 'https://github.com/SYaoJun/csapp/tree/main/02_file_io'
   date: '2023-08-21'
 - title: fork() 的常见误解
   domain: C Programming
   slides: /teaching/c-fork.html
   video: https://www.bilibili.com/video/BV1nvqTYXEtF
   blog: /2024/12/09/c-fork.html
-  code: ''
+  code: 'https://github.com/SYaoJun/csapp/tree/main/03_process'
   date: '2024-12-09'
 - title: system()、popen() 与进程创建
   domain: C Programming
   slides: /teaching/c-popen_system.html
   video: https://www.bilibili.com/video/BV1u6CVYKEyq
   blog: /2024/12/23/c-popen_system.html
-  code: ''
+  code: 'https://github.com/SYaoJun/csapp/tree/main/03_process'
   date: '2024-12-23'
 - title: OpenUCX通讯库(RDMA)
   domain: C Programming
   slides: /teaching/c-ucx.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/ucx_examples'
   date: ''
 - title: C++使用建议
   domain: C++
@@ -234,21 +241,21 @@
   slides: /teaching/cpp-catch2.html
   video: https://www.bilibili.com/video/BV1MV4y1i77c
   blog: /2023/08/02/cpp-catch2.html
-  code: ''
+  code: 'https://github.com/SYaoJun/cpplib/tree/main/catch_v2'
   date: '2023-08-02'
 - title: CMake与动态库
   domain: C++
   slides: /teaching/cpp-cmake_basic.html
   video: https://www.bilibili.com/video/BV1cD4y1v7by
   blog: /2022/11/27/cpp-cmake_basic.html
-  code: ''
+  code: 'https://github.com/SYaoJun/cmake_tutorial/tree/main/02-static-dynamic-library'
   date: '2022-11-27'
 - title: CMake新手快速入门
   domain: C++
   slides: /teaching/cpp-cmake_start.html
   video: https://www.bilibili.com/video/BV1wx4y147wX
   blog: /2024/07/18/cpp-cmake_start.html
-  code: ''
+  code: 'https://github.com/SYaoJun/cmake_tutorial/tree/main/01-cmake-basic-use'
   date: '2024-07-18'
 - title: C++11 条件变量
   domain: C++
@@ -283,7 +290,7 @@
   slides: /teaching/cpp-gmock.html
   video: ''
   blog: ''
-  code: ''
+  code: 'https://github.com/SYaoJun/cpplib/tree/main/gtest'
   date: ''
 - title: 探索C/C++性能优化
   domain: C++
@@ -292,3 +299,17 @@
   blog: /2025/06/22/cpp-perf.html
   code: ''
   date: '2025-06-22'
+- title: 'Bazel 从入门到实战：BUILD、bzlmod 与缓存'
+  domain: Software Tools
+  slides: /teaching/softwaretools-bazel.html
+  video: ''
+  blog: ''
+  code: 'https://github.com/SYaoJun/bazel_tutorial'
+  date: '2026-12-06'
+- title: 'perf 实战：从 stat 到火焰图'
+  domain: Software Tools
+  slides: /teaching/softwaretools-perf_usage.html
+  video: ''
+  blog: ''
+  code: ''
+  date: '2026-12-06'

@@ -71,9 +71,43 @@ class BoxExtension(Extension):
         md.parser.blockprocessors.register(BoxBlockProcessor(md.parser), "box", 175)
 
 
+# Markdown would eat the escapes inside formulas (`\_` -> `_`, `\[` -> `[`),
+# and KaTeX rejects `_` inside \text{} and never sees `\[ ... \]` as math at all.
+# Cut the formulas out before Markdown runs, put them back verbatim afterwards.
+MATH_PATTERN = re.compile(r"\$\$.+?\$\$|\\\[.+?\\\]|\\\(.+?\\\)", re.S)
+CODE_FENCE_PATTERN = re.compile(r"(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$")
+MATH_PLACEHOLDER = "MATHPLACEHOLDER{}END"
+
+
+def protect_math(text: str) -> tuple[str, list[str]]:
+    stash: list[str] = []
+
+    def stash_match(match: re.Match) -> str:
+        stash.append(match.group(0))
+        return MATH_PLACEHOLDER.format(len(stash) - 1)
+
+    # A `$` inside a fenced block is shell, not math.
+    chunks: list[str] = []
+    last = 0
+    for fence in CODE_FENCE_PATTERN.finditer(text):
+        chunks.append(MATH_PATTERN.sub(stash_match, text[last:fence.start()]))
+        chunks.append(fence.group(0))
+        last = fence.end()
+    chunks.append(MATH_PATTERN.sub(stash_match, text[last:]))
+    return "".join(chunks), stash
+
+
+def restore_math(html: str, stash: list[str]) -> str:
+    for index, formula in enumerate(stash):
+        escaped = formula.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        html = html.replace(MATH_PLACEHOLDER.format(index), escaped)
+    return html
+
+
 def md_to_html(text: str) -> str:
-    return markdown(
-        text,
+    protected, stash = protect_math(text)
+    html = markdown(
+        protected,
         extensions=[
             BoxExtension(),
             "meta",
@@ -85,6 +119,7 @@ def md_to_html(text: str) -> str:
             "toc",
         ],
     )
+    return restore_math(html, stash)
 
 
 def process_html_elements(fragment_html: str) -> str:
