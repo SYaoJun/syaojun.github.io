@@ -313,3 +313,10 @@
   blog: ''
   code: ''
   date: '2026-12-06'
+- title: 高斯消元法：解线性方程组
+  domain: Linear Algebra
+  slides: /teaching/math-matrix_gauss.html
+  video: ''
+  blog: ''
+  code: ''
+  date: '2026-12-08'
