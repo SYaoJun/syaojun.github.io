@@ -28,48 +28,71 @@
             left: 0;
             right: 0;
             display: flex;
-            justify-content: safe center;
+            align-items: stretch;
             flex-wrap: nowrap;
-            overflow-x: auto;
-            gap: 5px;
-            padding: 6px 12px;
-            background: rgba(255, 255, 255, 0.9);
-            border-top: 1px solid #ddd;
+            height: 44px;
+            box-sizing: border-box;
+            /* 白 → 浅灰的渐变面板，与白底衔接自然 */
+            background: linear-gradient(90deg, #ffffff, #eef1f6 55%, #e3e8ef);
             z-index: 100;
             font-family: 'Lato', 'SimHei', sans-serif;
-            font-size: 12px;
-            scrollbar-width: none;
-            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            font-size: 16px;
             pointer-events: none;
         }
 
-        #section-nav::-webkit-scrollbar {
-            display: none;
-        }
-
-        #section-nav .nav-dot {
-            display: inline-flex;
+        #section-nav .nav-seg {
+            position: relative;
+            flex: 0 1 0;
+            min-width: 0;
+            display: flex;
             align-items: center;
             justify-content: center;
-            flex: 0 0 auto;
-            min-width: 22px;
-            height: 22px;
-            padding: 0 5px;
-            border-radius: 11px;
+            margin: 0 0 0 4px;
+            padding: 0 10px;
+            border-radius: 4px;
+            /* 底调：同色 20% 透明，让每章色块始终可见，填充后再成实色 */
+            background-color: var(--seg-tint, rgba(100, 124, 140, 0.2));
             cursor: pointer;
-            color: #666;
-            background: #eee;
-            transition: all 0.2s;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
             pointer-events: auto;
+            transition: color 0.2s;
         }
 
-        #section-nav .nav-dot:hover {
-            background: #ccc;
+        #section-nav .nav-seg:last-child {
+            margin-right: 4px;
         }
 
-        #section-nav .nav-dot.active {
-            background: #268bd2;
-            color: #fff;
+        #section-nav .nav-seg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            /* 每段是一条横向渐变；用 clip-path 揭示进度，渐变不会被压扁 */
+            background: var(--seg-color, #647c8c);
+            clip-path: inset(0 calc((1 - var(--fill, 0)) * 100%) 0 0);
+            transition: clip-path 0.2s ease;
+            z-index: 0;
+        }
+
+        #section-nav .nav-seg > span {
+            position: relative;
+            z-index: 1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #section-nav .nav-seg.active {
+            font-weight: 700;
+        }
+
+        #section-nav .nav-seg:hover > span {
+            text-decoration: underline;
+            text-underline-offset: 3px;
         }
 
         /* 返回 Teaching 总览 / 视频入口 */
@@ -94,7 +117,7 @@
 
         #back-link:hover {
             background: #fff;
-            color: #268bd2;
+            color: #0f172a;
         }
 
         #video-link {
@@ -130,15 +153,15 @@
     <link rel="stylesheet" href="./static/jyy/jyy.css">
     <style>
         /* 必须放在 reveal.css 之后才能覆盖默认定位：
-           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+           翻页控件上移，页码放到右下角、导航条上方 */
         .reveal .controls {
-            bottom: 62px;
+            bottom: 104px;
         }
 
         .reveal .slide-number {
-            top: 56px;
+            top: auto;
             right: 14px;
-            bottom: auto;
+            bottom: 56px;
         }
     </style>
 
@@ -166,16 +189,12 @@
             <a href="https://github.com/SYaoJun" class="text-amber-900">
                 <p class="font-serif my-1">知识星球：趣用编程</p>
                 
-                <img class="inline-img h-24" src="./static/img/ba1baee1c734e1dc.jpg" style="display: inline-block;"/>
-                
             </a>
         </div>
         
         <div class="author-affiliation">
             <a href="https://github.com/SYaoJun" class="text-amber-900">
                 <p class="font-serif my-1">B站：我不是匠人</p>
-                
-                <img class="inline-img h-24" src="./static/img/a8f96b59a09a2148.jpg" style="display: inline-block;"/>
                 
             </a>
         </div>
@@ -194,7 +213,7 @@
 <li class="ml-8">我们有一个事务，读时间戳是3，在这个例子中它可以看到A3, B3, C2, 和 D3。 </li>
 <li class="ml-8">我们有一个事务，读时间戳是2，在这个例子中它可以看到A2, B1, C2。</li>
 <li class="ml-8">图片中的ts都是提交时间戳。
-<img style="margin: 0 auto;" src="./static/img/c4023e60966f3709.png" width="600px" height="700px"/></li>
+<img style="margin: 0 auto;" src="../img/1-1-ts.png" width="600px" height="700px"/></li>
 </ul>
 <div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code><span class="k">if</span><span class="p">(</span><span class="n">read_ts</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">commit_ts</span><span class="p">){</span><span class="w"> </span><span class="n">can</span><span class="w"> </span><span class="n">see</span><span class="p">;}</span>
 </code></pre></div></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">提交时间戳-举个栗子🌰</h2>
@@ -202,7 +221,7 @@
 <li class="ml-8">提交时间戳是一个逻辑计数器，每次事务提交时自增1。</li>
 <li class="ml-8">当DBMS修改数据库中的元组时，它将使用事务的提交时间戳。 </li>
 <li class="ml-8">例如，D3元组是由一个提交时间戳为3的事务编写的。
-<img style="margin: 0 auto;" src="./static/img/c4023e60966f3709.png" width="600px" height="700px"/></li>
+<img style="margin: 0 auto;" src="../img/1-1-ts.png" width="600px" height="700px"/></li>
 </ul></div></section><section><div><h2 id="watermark" class="text-xl mt-2 pb-2 font-sans">水位线watermark🌊</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">水位线是所有正在进行的事务中最小的读时间戳。</li>
@@ -254,13 +273,13 @@
 <li class="ml-8">ReconstructTuple 函数将始终应用提供给函数的所有修改，而无需查看元数据或撤销日志中的时间戳。</li>
 <li class="ml-8">它不需要访问除函数参数列表中提供的数据之外的数据。</li>
 </ul>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/454a07e3f9d421ab.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="undo-log-2" class="text-xl mt-2 pb-2 font-sans">undo log 2</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/2-2-undo-log.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="undo-log-2" class="text-xl mt-2 pb-2 font-sans">undo log 2</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">撤销日志包含部分更新。modified_fields 是一个与表模式长度相同的布尔向量。</li>
 <li class="ml-8">如果某个字段被设置为 true，则表示该字段已更新。</li>
 <li class="ml-8">元组字段包含部分元组。要从元组中检索值，你可能需要根据表模式和已修改字段构造元组的部分模式。时间戳是此撤销日志对应的读取时间戳。我们还存储了指向下一个撤销日志的链接，如果这是链中的最后一个撤销日志，TxnId 将被设置为 INVALID_TXN。同样，你不需要在 ReconstructTuple 中检查时间戳字段和上一个版本字段。</li>
 </ul></div></section><section><div><h2 id="undo-log" class="text-xl mt-2 pb-2 font-sans">undo log 样例</h2>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/b6a00ebb10337283.png" width="600px" height="700px"/></p></div></section><section><div><h2 id="sequential-scan" class="text-xl mt-2 pb-2 font-sans">顺序扫描 Sequential Scan</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/2-4-undo-log-format.png" width="600px" height="700px"/></p></div></section><section><div><h2 id="sequential-scan" class="text-xl mt-2 pb-2 font-sans">顺序扫描 Sequential Scan</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">在这个任务中，你需要重新编写你在project#3中的顺序扫描执行器，以支持基于事务的读取时间戳从<strong>过去检索数据</strong>。</li>
 <li class="ml-8">顺序扫描执行器扫描table heap，根据事务的读取时间戳检索undo log，然后重建将用作执行器输出的原始tuple。</li>
@@ -298,7 +317,7 @@
 <p class="font-serif my-1">接下来，让我们看一下以下示例，我们遍历版本链以收集撤销日志并构建用户请求的元组。</p>
 <p class="font-serif my-1">Txn9 尚未提交且读取时间戳为3。
 txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)。对于 (A, 9)，因为表堆包含 txn9 的未提交更新，我们可以直接将其发送给父执行器。对于 (C, 2)，由于读取时间戳为3，我们可以知道表堆包含了一个较晚的更新，因此我们需要遍历版本链以恢复一个较旧的版本。</p></div></section><section><div><h2 id="read_ts4" class="text-xl mt-2 pb-2 font-sans">顺序扫描(read_ts=4)</h2>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/a74a0065a6ff673a.png" width="800px" height="800px"/></p>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/2-3-seqscan.png" width="800px" height="800px"/></p>
 <ul class="list-disc font-serif">
 <li class="ml-8">考虑另一个读取时间戳为4的事务。该事务的顺序扫描结果将是：(A, 3)、(B, 3)、(C, 4)。对于 (A, 3) 和 (B, 3)，表堆包含一个挂起的更新，因此我们需要遍历版本链以获取时间戳4之前/等于的最后一次更新。由于第一个撤销日志的时间戳为3，这表明时间戳4之前的最后一次更新是在时间戳3，我们只需要检索那个即可。(C, 4) 是读取时间戳4的最新更新。(D, 9) 是由另一个事务的挂起更新，并且它还没有版本链，因此我们不需要将其返回给用户。</li>
 </ul></div></section><section><div><h2 id="-5" class="text-xl mt-2 pb-2 font-sans">顺序扫描-5</h2>
@@ -333,7 +352,7 @@ txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)
 </blockquote>
 </li>
 </ul>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/d6e5a4491437d197.png" width="900px" height="800px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">插入执行器-更新元组与版本链</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-1-insert.png" width="900px" height="800px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">插入执行器-更新元组与版本链</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">在起始代码中，我们提供了 UpdateTupleInPlace 和 UpdateUndoLink/UpdateVersionLink 函数，分别用于更新表堆中的元组和版本链接。</li>
 <li class="ml-8">这些函数将执行原子比较和更新操作，你需要提供一个check函数。以下是这两个函数的伪代码：</li>
@@ -377,27 +396,27 @@ txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)
 <li class="ml-8">更新最后提交的时间戳。</li>
 </ol>
 <p class="font-serif my-1">您应该已经在任务1中实现了上述大部分逻辑，并且需要添加遍历表的逻辑。 </p></div></section><section><div><h2 id="committed" class="text-xl mt-2 pb-2 font-sans">committed</h2>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/f4b2ab0a9ef7531e.png" width="600px" height="700px"/></p></div></section><section><div><h2 id="-1" class="text-xl mt-2 pb-2 font-sans">更新-原理1</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-2-commit.png" width="600px" height="700px"/></p></div></section><section><div><h2 id="-1" class="text-xl mt-2 pb-2 font-sans">更新-原理1</h2>
 <ol>
 <li class="ml-8">添加新undo log，链接旧的undo logs</li>
 <li class="ml-8">更新txn_mgr中的指向</li>
 <li class="ml-8">更新table heap中的内容</li>
 </ol>
 <hr/>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/c182024d97df0b60.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="-2" class="text-xl mt-2 pb-2 font-sans">更新-原理2</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-3-update.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="-2" class="text-xl mt-2 pb-2 font-sans">更新-原理2</h2>
 <ol>
 <li class="ml-8">每个更新操作最多一个undo log</li>
 <li class="ml-8">修改的字段，只增不减，多次修改取并集。</li>
 </ol>
 <hr/>
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/396026f1cc6805f0.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">删除-原理</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-3-update-2.png" width="900px" height="700px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">删除-原理</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">左边第1列：table heap中的tuple</li>
 <li class="ml-8">左边第3列及以后：undo log，历史版本的修改前的值</li>
 </ul>
 <hr/>
 
-<p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/6cbad9d3f4d9ae82.png" width="800px" height="800px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">删除-写写冲突</h2>
+<p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-3-delete.png" width="800px" height="800px"/></p></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">删除-写写冲突</h2>
 <ol>
 <li class="ml-8">tuple的时间戳是临时事务，且不是自己，有冲突，放弃删除。</li>
 <li class="ml-8">tuple的时间戳是是提交事务，但是比自己的读时间戳还要大，说明是在自己事务发起后被提交的，有冲突，放弃删除。</li>
@@ -408,7 +427,7 @@ txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)
 <li class="ml-8">如何判断undo log是否无效？</li>
 </ul></div><div class="fragment" data-fragment-index="3"><ul class="list-disc font-serif">
 <li class="ml-8">txn1可以被gc，而txn2不可以被gc </li>
-</ul></div><div class="fragment" data-fragment-index="4"><p class="font-serif my-1"><img style="margin: 0 auto;" src="./static/img/d6a6a59971eb2907.png" width="800px" height="800px"/></p></div></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">垃圾回收-步骤</h2>
+</ul></div><div class="fragment" data-fragment-index="4"><p class="font-serif my-1"><img style="margin: 0 auto;" src="../img/3-4-garbage-collection.png" width="800px" height="800px"/></p></div></div></section><section><div><h2 id="-" class="text-xl mt-2 pb-2 font-sans">垃圾回收-步骤</h2>
 <ul class="list-disc font-serif">
 <li class="ml-8">遍历所有tuple，遍历tuple的历史版本链</li>
 <li class="ml-8">找到第一个undo_log.ts &lt;= watermark的位置，之后的undo log都不再需要</li>
@@ -422,15 +441,15 @@ txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)
 
     <nav id="section-nav">
         
-        <span class="nav-dot" data-h="0" title="多版本并发控制MVCC">1</span>
+        <span class="nav-seg" data-h="0" title="多版本并发控制MVCC"><span>多版本并发控制MVCC</span></span>
         
-        <span class="nav-dot" data-h="1" title="任务#1：时间戳Timestamps">2</span>
+        <span class="nav-seg" data-h="1" title="任务#1：时间戳Timestamps"><span>任务#1：时间戳Timestamps</span></span>
         
-        <span class="nav-dot" data-h="2" title="任务#2: 存储格式和顺序扫描">3</span>
+        <span class="nav-seg" data-h="2" title="任务#2: 存储格式和顺序扫描"><span>任务#2: 存储格式和顺序扫描</span></span>
         
-        <span class="nav-dot" data-h="3" title="任务#3: MVCC Executors">4</span>
+        <span class="nav-seg" data-h="3" title="任务#3: MVCC Executors"><span>任务#3: MVCC Executors</span></span>
         
-        <span class="nav-dot" data-h="4" title="任务#4: Primary Key Index">5</span>
+        <span class="nav-seg" data-h="4" title="任务#4: Primary Key Index"><span>任务#4: Primary Key Index</span></span>
         
     </nav>
 
@@ -452,27 +471,87 @@ txn9 对表进行顺序扫描的结果将是：(A, 9)、(B, 9)、(C, 2)、(D, 9)
             transitionSpeed: 'fast'
         });
 
+        function slideKey(h, v) { return h + ':' + v; }
+
+        var allSlides = [];
+        var lastVertical = {};
+        document.querySelectorAll('.reveal .slides > section').forEach(function(section, h) {
+            var verticals = Array.prototype.filter.call(section.children, function(child) {
+                return child.tagName === 'SECTION';
+            });
+            if (verticals.length) {
+                verticals.forEach(function(el, v) { allSlides.push({ h: h, v: v, el: el }); });
+                lastVertical[h] = verticals.length - 1;
+            } else {
+                allSlides.push({ h: h, v: 0, el: section });
+                lastVertical[h] = 0;
+            }
+        });
+
+        var order = {};
+        allSlides.forEach(function(slide, index) { order[slideKey(slide.h, slide.v)] = index; });
+        var lastH = allSlides.length ? allSlides[allSlides.length - 1].h : 0;
+        var progressSlides = allSlides.filter(function(slide) {
+            var heading = slide.el.querySelector('h1, h2, h3, h4');
+            var title = heading ? heading.textContent.trim() : '';
+            return !(slide.h === 0 && slide.v === 0)
+                && title !== '目录'
+                && !(slide.h === lastH && slide.v === lastVertical[lastH]);
+        });
+        var progressIndex = {};
+        progressSlides.forEach(function(slide, index) {
+            progressIndex[slideKey(slide.h, slide.v)] = index;
+        });
+        var firstOrder = progressSlides.length ? order[slideKey(progressSlides[0].h, progressSlides[0].v)] : -1;
+
+        var segments = document.querySelectorAll('#section-nav .nav-seg');
+        // 莫兰迪七色：每章直接平铺一个原色（不混色），超过 7 章循环重复。
+        var segmentColors = [
+            '#647c8c', '#829a9b', '#a1aa8b', '#c2a982',
+            '#b58f91', '#998ca8', '#8295b2'
+        ];
+        var chapterPages = [];
+        var chapterStarts = [];
+        progressSlides.forEach(function(slide) {
+            chapterPages[slide.h] = (chapterPages[slide.h] || 0) + 1;
+        });
+        var offset = 0;
+        segments.forEach(function(seg, i) {
+            var count = chapterPages[i] || 0;
+            var color = segmentColors[i % segmentColors.length];
+            chapterStarts[i] = offset;
+            offset += count;
+            seg.style.flex = count + ' 1 0';
+            seg.style.setProperty('--seg-color', color);
+            seg.style.setProperty('--seg-tint', color + '33');
+        });
+
+        function currentPageIndex(indices) {
+            var key = slideKey(indices.h, indices.v);
+            if (progressIndex.hasOwnProperty(key)) return progressIndex[key];
+            return (order[key] !== undefined && order[key] <= firstOrder) ? -1 : progressSlides.length;
+        }
+
         Reveal.on('ready', function() { updateNav(); });
         Reveal.on('slidechanged', function() { updateNav(); });
 
         function updateNav() {
             var indices = Reveal.getIndices();
-            var nav = document.getElementById('section-nav');
-            var dots = document.querySelectorAll('#section-nav .nav-dot');
-            dots.forEach(function(dot) {
-                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            var page = currentPageIndex(indices);
+            segments.forEach(function(seg, i) {
+                seg.classList.toggle('active', i === indices.h);
+                var count = chapterPages[i] || 0;
+                var start = chapterStarts[i];
+                var fill = count === 0 ? 0 :
+                    page < start ? 0 :
+                    page >= start + count ? 1 :
+                    (page - start + 1) / count;
+                seg.style.setProperty('--fill', fill);
             });
-            var active = nav.querySelector('.nav-dot.active');
-            if (active) {
-                nav.scrollTo({
-                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
-                    behavior: 'smooth'
-                });
-            }
         }
 
-        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
-            dot.addEventListener('click', function() {
+        document.querySelectorAll('#section-nav .nav-seg').forEach(function(seg) {
+            seg.addEventListener('click', function() {
                 Reveal.slide(parseInt(this.dataset.h), 0);
             });
         });

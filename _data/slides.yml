@@ -5,13 +5,6 @@
 # by hand. `date` accepts YYYY-MM-DD and is sorted as a string; empty values
 # render as — and list at the end of the timeline.
 
-- title: 'CMU 15-445/645 · Lecture 01: Relational Model & Algebra'
-  domain: Database Systems
-  slides: /teaching/db-cmu-15445-lec01.html
-  video: ''
-  blog: ''
-  code: ''
-  date: '2022-08-30'
 - title: 可扩展哈希表（索引）
   domain: Database Systems
   slides: /teaching/db-extandible_hash_table.html
@@ -22,13 +15,6 @@
 - title: HyperLogLog 估计集合中的基数
   domain: Database Systems
   slides: /teaching/db-hyperloglog.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: Leanstore原理解析
-  domain: Database Systems
-  slides: /teaching/db-leanstore.html
   video: ''
   blog: ''
   code: ''
@@ -47,20 +33,6 @@
   blog: ''
   code: ''
   date: ''
-- title: GDB调试PostgreSQL源码
-  domain: Database Systems
-  slides: /teaching/db-pg_debug_for_buffer_pool.html
-  video: ''
-  blog: ''
-  code: 'https://github.com/SYaoJun/pg16/tree/main/src/backend/storage/buffer'
-  date: ''
-- title: 可编程网络RDMA
-  domain: Database Systems
-  slides: /teaching/db-rdma.html
-  video: https://www.bilibili.com/video/BV1cTBgYYE5L
-  blog: /2024/12/13/db-rdma.html
-  code: 'https://github.com/SYaoJun/rdma-example'
-  date: '2024-12-13'
 - title: Zvec 向量数据库
   domain: Database Systems
   slides: /teaching/db-zvec.html
@@ -68,34 +40,6 @@
   blog: /2026/02/04/db-zvec.html
   code: ''
   date: '2026-02-04'
-- title: Redis SDS 短字符串
-  domain: Database Systems
-  slides: /teaching/c-redis_sds.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: HNSW vs IVFFlat：向量索引选型与实测
-  domain: Performance Engineering
-  slides: /teaching/perf-hnsw_vs_ivfflat.html
-  video: ''
-  blog: ''
-  code: 'https://github.com/SYaoJun/indexes'
-  date: ''
-- title: ARC 淘汰策略：适用场景、调优与验证
-  domain: Performance Engineering
-  slides: /teaching/perf-arc_cache.html
-  video: https://www.bilibili.com/video/BV1ujkvzqEjF
-  blog: /2026/12/02/perf-arc_cache.html
-  code: ''
-  date: '2026-12-02'
-- title: io_uring 与 NVMe：什么场景才能吃满硬件
-  domain: Performance Engineering
-  slides: /teaching/perf-io_uring_nvme.html
-  video: https://www.bilibili.com/video/BV1kyr6Y8Eap
-  blog: /2025/01/09/perf-io_uring_nvme.html
-  code: ''
-  date: '2025-01-09'
 - title: PivCo-Huffman：位平面化的 Huffman 解码
   domain: Performance Engineering
   slides: /teaching/perf-pivco_huffman.html
@@ -110,55 +54,6 @@
   blog: /2023/10/29/perf-vtune_flame_graph.html
   code: ''
   date: '2023-10-29'
-- title: 为什么 GPU 99% 的时间在等内存
-  domain: LLM Inference
-  slides: /teaching/kvcache-decode_roofline.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: KV Cache 淘汰：为什么 LRU 一定失效
-  domain: LLM Inference
-  slides: /teaching/kvcache-kv_eviction.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: Attention Sink：缓存理论解释不了的现象
-  domain: LLM Inference
-  slides: /teaching/kvcache-attention_sink.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: KV Cache 量化：误差为什么会累积
-  domain: LLM Inference
-  slides: /teaching/kvcache-kv_quantization.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: MLA：把 KV 压进 latent 空间
-  domain: LLM Inference
-  slides: /teaching/kvcache-mla_latent.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: 怎么科学地证明你的淘汰策略更好
-  domain: LLM Inference
-  slides: /teaching/kvcache-eviction_eval.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
-- title: 'KV Cache 压测：TTFT、TPOT 与命中率怎么测准'
-  domain: LLM Inference
-  slides: /teaching/kvcache-kv_benchmark.html
-  video: ''
-  blog: ''
-  code: ''
-  date: ''
 - title: Basic Paxos算法
   domain: Distributed Systems
   slides: /teaching/ds-basic_paxos.html
@@ -222,13 +117,6 @@
   blog: /2024/12/23/c-popen_system.html
   code: 'https://github.com/SYaoJun/csapp/tree/main/03_process'
   date: '2024-12-23'
-- title: OpenUCX通讯库(RDMA)
-  domain: C Programming
-  slides: /teaching/c-ucx.html
-  video: ''
-  blog: ''
-  code: 'https://github.com/SYaoJun/ucx_examples'
-  date: ''
 - title: C++使用建议
   domain: C++
   slides: /teaching/cpp-basic.html
@@ -271,13 +159,6 @@
   blog: /2023/10/17/cpp-coverage.html
   code: ''
   date: '2023-10-17'
-- title: 《C++程序设计原理与实践》第2版
-  domain: C++
-  slides: /teaching/cpp-cpp_program.html
-  video: https://www.bilibili.com/video/BV1JKt6euE6G
-  blog: /2024/09/21/cpp-cpp_program.html
-  code: ''
-  date: '2024-09-21'
 - title: C++ 枚举与命名空间
   domain: C++
   slides: /teaching/cpp-enum.html
@@ -292,27 +173,6 @@
   blog: ''
   code: 'https://github.com/SYaoJun/cpplib/tree/main/gtest'
   date: ''
-- title: 探索C/C++性能优化
-  domain: C++
-  slides: /teaching/cpp-perf.html
-  video: https://www.bilibili.com/video/BV1yYKWzzEYk
-  blog: /2025/06/22/cpp-perf.html
-  code: ''
-  date: '2025-06-22'
-- title: 'Bazel 从入门到实战：BUILD、bzlmod 与缓存'
-  domain: Software Tools
-  slides: /teaching/softwaretools-bazel.html
-  video: ''
-  blog: ''
-  code: 'https://github.com/SYaoJun/bazel_tutorial'
-  date: '2026-12-06'
-- title: 'perf 实战：从 stat 到火焰图'
-  domain: Software Tools
-  slides: /teaching/softwaretools-perf_usage.html
-  video: ''
-  blog: ''
-  code: ''
-  date: '2026-12-06'
 - title: 高斯消元法：解线性方程组
   domain: Linear Algebra
   slides: /teaching/math-matrix_gauss.html

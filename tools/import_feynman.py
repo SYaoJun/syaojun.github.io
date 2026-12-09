@@ -34,11 +34,8 @@ SELECTION: list[tuple[str, list[str]]] = [
     ("Database Systems", [
         "db/extandible_hash_table.md",
         "db/hyperloglog.md",
-        "db/leanstore.md",
         "db/leveldb.md",
         "db/mvcc.md",
-        "db/pg_debug_for_buffer_pool.md",
-        "db/rdma.md",
         "db/zvec.md",
         "c/redis_sds.md",
     ]),
@@ -74,7 +71,6 @@ SELECTION: list[tuple[str, list[str]]] = [
         "c/c_sync_disk.md",
         "c/fork.md",
         "c/popen_system.md",
-        "c/ucx.md",
     ]),
     ("C++", [
         "cpp/basic.md",
@@ -83,10 +79,8 @@ SELECTION: list[tuple[str, list[str]]] = [
         "cpp/cmake_start.md",
         "cpp/condition_variable.md",
         "cpp/coverage.md",
-        "cpp/cpp_program.md",
         "cpp/enum.md",
         "cpp/gmock.md",
-        "cpp/perf.md",
     ]),
     ("Software Tools", [
         "softwaretools/cmake.md",

@@ -28,48 +28,71 @@
             left: 0;
             right: 0;
             display: flex;
-            justify-content: safe center;
+            align-items: stretch;
             flex-wrap: nowrap;
-            overflow-x: auto;
-            gap: 5px;
-            padding: 6px 12px;
-            background: rgba(255, 255, 255, 0.9);
-            border-top: 1px solid #ddd;
+            height: 44px;
+            box-sizing: border-box;
+            /* 白 → 浅灰的渐变面板，与白底衔接自然 */
+            background: linear-gradient(90deg, #ffffff, #eef1f6 55%, #e3e8ef);
             z-index: 100;
             font-family: 'Lato', 'SimHei', sans-serif;
-            font-size: 12px;
-            scrollbar-width: none;
-            /* 只让圆点可点击，避免遮挡 Reveal 的翻页控件 */
+            font-size: 16px;
             pointer-events: none;
         }
 
-        #section-nav::-webkit-scrollbar {
-            display: none;
-        }
-
-        #section-nav .nav-dot {
-            display: inline-flex;
+        #section-nav .nav-seg {
+            position: relative;
+            flex: 0 1 0;
+            min-width: 0;
+            display: flex;
             align-items: center;
             justify-content: center;
-            flex: 0 0 auto;
-            min-width: 22px;
-            height: 22px;
-            padding: 0 5px;
-            border-radius: 11px;
+            margin: 0 0 0 4px;
+            padding: 0 10px;
+            border-radius: 4px;
+            /* 底调：同色 20% 透明，让每章色块始终可见，填充后再成实色 */
+            background-color: var(--seg-tint, rgba(100, 124, 140, 0.2));
             cursor: pointer;
-            color: #666;
-            background: #eee;
-            transition: all 0.2s;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
             pointer-events: auto;
+            transition: color 0.2s;
         }
 
-        #section-nav .nav-dot:hover {
-            background: #ccc;
+        #section-nav .nav-seg:last-child {
+            margin-right: 4px;
         }
 
-        #section-nav .nav-dot.active {
-            background: #268bd2;
-            color: #fff;
+        #section-nav .nav-seg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            /* 每段是一条横向渐变；用 clip-path 揭示进度，渐变不会被压扁 */
+            background: var(--seg-color, #647c8c);
+            clip-path: inset(0 calc((1 - var(--fill, 0)) * 100%) 0 0);
+            transition: clip-path 0.2s ease;
+            z-index: 0;
+        }
+
+        #section-nav .nav-seg > span {
+            position: relative;
+            z-index: 1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #section-nav .nav-seg.active {
+            font-weight: 700;
+        }
+
+        #section-nav .nav-seg:hover > span {
+            text-decoration: underline;
+            text-underline-offset: 3px;
         }
 
         /* 返回 Teaching 总览 / 视频入口 */
@@ -94,7 +117,7 @@
 
         #back-link:hover {
             background: #fff;
-            color: #268bd2;
+            color: #0f172a;
         }
 
         #video-link {
@@ -130,15 +153,15 @@
     <link rel="stylesheet" href="./static/jyy/jyy.css">
     <style>
         /* 必须放在 reveal.css 之后才能覆盖默认定位：
-           抬高翻页控件避开底部导航条，页码移到右上角避免与控件重叠 */
+           翻页控件上移，页码放到右下角、导航条上方 */
         .reveal .controls {
-            bottom: 62px;
+            bottom: 104px;
         }
 
         .reveal .slide-number {
-            top: 56px;
+            top: auto;
             right: 14px;
-            bottom: auto;
+            bottom: 56px;
         }
     </style>
 
@@ -173,16 +196,12 @@
             <a href="https://www.nju.edu.cn/main.htm," class="text-amber-900">
                 <p class="font-serif my-1">知识星球：趣用编程</p>
                 
-                <img class="inline-img h-24" src="./static/img/19718a70bb273c90.png" style="display: inline-block;"/>
-                
             </a>
         </div>
         
         <div class="author-affiliation">
             <a href="https://cs.nju.edu.cn/main.htm," class="text-amber-900">
                 <p class="font-serif my-1">公众号：我不是匠人</p>
-                
-                <img class="inline-img h-24" src="./static/img/9691e447bc79c754.png" style="display: inline-block;"/>
                 
             </a>
         </div>
@@ -239,17 +258,17 @@
 
     <nav id="section-nav">
         
-        <span class="nav-dot" data-h="0" title="计算机系统编程">1</span>
+        <span class="nav-seg" data-h="0" title="计算机系统编程"><span>计算机系统编程</span></span>
         
-        <span class="nav-dot" data-h="1" title="目录">2</span>
+        <span class="nav-seg" data-h="1" title="目录"><span>目录</span></span>
         
-        <span class="nav-dot" data-h="2" title="system()">3</span>
+        <span class="nav-seg" data-h="2" title="system()"><span>system()</span></span>
         
-        <span class="nav-dot" data-h="3" title="popen()">4</span>
+        <span class="nav-seg" data-h="3" title="popen()"><span>popen()</span></span>
         
-        <span class="nav-dot" data-h="4" title="fork() + exec() + pipe()">5</span>
+        <span class="nav-seg" data-h="4" title="fork() + exec() + pipe()"><span>fork() + exec() + pipe()</span></span>
         
-        <span class="nav-dot" data-h="5" title="总结">6</span>
+        <span class="nav-seg" data-h="5" title="总结"><span>总结</span></span>
         
     </nav>
 
@@ -271,27 +290,87 @@
             transitionSpeed: 'fast'
         });
 
+        function slideKey(h, v) { return h + ':' + v; }
+
+        var allSlides = [];
+        var lastVertical = {};
+        document.querySelectorAll('.reveal .slides > section').forEach(function(section, h) {
+            var verticals = Array.prototype.filter.call(section.children, function(child) {
+                return child.tagName === 'SECTION';
+            });
+            if (verticals.length) {
+                verticals.forEach(function(el, v) { allSlides.push({ h: h, v: v, el: el }); });
+                lastVertical[h] = verticals.length - 1;
+            } else {
+                allSlides.push({ h: h, v: 0, el: section });
+                lastVertical[h] = 0;
+            }
+        });
+
+        var order = {};
+        allSlides.forEach(function(slide, index) { order[slideKey(slide.h, slide.v)] = index; });
+        var lastH = allSlides.length ? allSlides[allSlides.length - 1].h : 0;
+        var progressSlides = allSlides.filter(function(slide) {
+            var heading = slide.el.querySelector('h1, h2, h3, h4');
+            var title = heading ? heading.textContent.trim() : '';
+            return !(slide.h === 0 && slide.v === 0)
+                && title !== '目录'
+                && !(slide.h === lastH && slide.v === lastVertical[lastH]);
+        });
+        var progressIndex = {};
+        progressSlides.forEach(function(slide, index) {
+            progressIndex[slideKey(slide.h, slide.v)] = index;
+        });
+        var firstOrder = progressSlides.length ? order[slideKey(progressSlides[0].h, progressSlides[0].v)] : -1;
+
+        var segments = document.querySelectorAll('#section-nav .nav-seg');
+        // 莫兰迪七色：每章直接平铺一个原色（不混色），超过 7 章循环重复。
+        var segmentColors = [
+            '#647c8c', '#829a9b', '#a1aa8b', '#c2a982',
+            '#b58f91', '#998ca8', '#8295b2'
+        ];
+        var chapterPages = [];
+        var chapterStarts = [];
+        progressSlides.forEach(function(slide) {
+            chapterPages[slide.h] = (chapterPages[slide.h] || 0) + 1;
+        });
+        var offset = 0;
+        segments.forEach(function(seg, i) {
+            var count = chapterPages[i] || 0;
+            var color = segmentColors[i % segmentColors.length];
+            chapterStarts[i] = offset;
+            offset += count;
+            seg.style.flex = count + ' 1 0';
+            seg.style.setProperty('--seg-color', color);
+            seg.style.setProperty('--seg-tint', color + '33');
+        });
+
+        function currentPageIndex(indices) {
+            var key = slideKey(indices.h, indices.v);
+            if (progressIndex.hasOwnProperty(key)) return progressIndex[key];
+            return (order[key] !== undefined && order[key] <= firstOrder) ? -1 : progressSlides.length;
+        }
+
         Reveal.on('ready', function() { updateNav(); });
         Reveal.on('slidechanged', function() { updateNav(); });
 
         function updateNav() {
             var indices = Reveal.getIndices();
-            var nav = document.getElementById('section-nav');
-            var dots = document.querySelectorAll('#section-nav .nav-dot');
-            dots.forEach(function(dot) {
-                dot.classList.toggle('active', parseInt(dot.dataset.h) === indices.h);
+            var page = currentPageIndex(indices);
+            segments.forEach(function(seg, i) {
+                seg.classList.toggle('active', i === indices.h);
+                var count = chapterPages[i] || 0;
+                var start = chapterStarts[i];
+                var fill = count === 0 ? 0 :
+                    page < start ? 0 :
+                    page >= start + count ? 1 :
+                    (page - start + 1) / count;
+                seg.style.setProperty('--fill', fill);
             });
-            var active = nav.querySelector('.nav-dot.active');
-            if (active) {
-                nav.scrollTo({
-                    left: active.offsetLeft - nav.clientWidth / 2 + active.offsetWidth / 2,
-                    behavior: 'smooth'
-                });
-            }
         }
 
-        document.querySelectorAll('#section-nav .nav-dot').forEach(function(dot) {
-            dot.addEventListener('click', function() {
+        document.querySelectorAll('#section-nav .nav-seg').forEach(function(seg) {
+            seg.addEventListener('click', function() {
                 Reveal.slide(parseInt(this.dataset.h), 0);
             });
         });

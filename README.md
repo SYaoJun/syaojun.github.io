@@ -98,7 +98,7 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
    - `++++`：auto-animate 分步
    - `+++++`：front matter 与正文的分隔线
 
-   文件开头可写 `title`、`author`、`departments`（含图片）、`bilibili`，参考 `slides/cmu-15445-lec01.md`：
+   文件开头可写 `title`、`author`、`departments`（含图片）、`bilibili`，参考 `slides/db/mvcc.md`：
    ```yaml
    title: Relational Model & Algebra
    author:
@@ -119,13 +119,13 @@ Slides 使用与 `feynman` 相同的生成方式（Reveal.js + Python-Markdown�
    输出为 `teaching/<topic>-<deck>.html`（顶层文件输出为 `teaching/<deck>.html`），Reveal / KaTeX 等共享资源位于 `teaching/static/`。全量编译会自动清理不再对应任何 Markdown 的旧页面与未引用图片。
 3. 在 `_data/slides.yml` 追加一条记录（导入脚本会自动完成）：
    ```yaml
-   - title: "CMU 15-445/645 · Lecture 01: Relational Model & Algebra"
+   - title: "多版本并发控制MVCC"
      domain: Database Systems
-     slides: /teaching/db-cmu-15445-lec01.html
+     slides: /teaching/db-mvcc.html
      video: https://www.bilibili.com/video/BV...
      blog: /2026/10/09/git-submodule-guide.html
      code: https://github.com/SYaoJun/example
-     date: "2022-08-30"
+     date: "2026-12-09"
    ```
    `slides.yml` 是一张扁平表：`domain` 决定 `/category.html` 里的分组，`date` 决定 `/teaching.html` 的倒序位置。
    `date` 建议写 `YYYY-MM-DD`（按字符串排序），也可以写 `2022 Fall` 这类标签；留空时详情列显示横线，并排在时间线末尾。
