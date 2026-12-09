@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <link href="./static/css/base.css" rel="stylesheet">
+    <link href="./static/css/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.font.im/css?family=Source+Serif+Pro%7CLato%7CInconsolata" rel="stylesheet"
+        type="text/css">
+    <title>高斯消元法：解线性方程组</title>
+    <!-- browser favicon -->
+    <link rel="shortcut icon" href="./static/img/favicon.jpg">
+    <style>
+        .font-sans {
+            font-family: 'Lato', 'SimHei', 'STHeiti', 'SimHei', 'Serif';
+        }
+
+        .font-serif {
+            font-family: 'Source Serif Pro', 'Songti SC', 'SimSun', 'Serif', serif;
+        }
+
+        #section-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: stretch;
+            flex-wrap: nowrap;
+            height: 44px;
+            box-sizing: border-box;
+            /* 白 → 浅灰的渐变面板，与白底衔接自然 */
+            background: linear-gradient(90deg, #ffffff, #eef1f6 55%, #e3e8ef);
+            z-index: 100;
+            font-family: 'Lato', 'SimHei', sans-serif;
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        #section-nav .nav-seg {
+            position: relative;
+            flex: 0 1 0;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 0 0 4px;
+            padding: 0 10px;
+            border-radius: 4px;
+            /* 底调：同色 20% 透明，让每章色块始终可见，填充后再成实色 */
+            background-color: var(--seg-tint, rgba(100, 124, 140, 0.2));
+            cursor: pointer;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            pointer-events: auto;
+            transition: color 0.2s;
+        }
+
+        #section-nav .nav-seg:last-child {
+            margin-right: 4px;
+        }
+
+        #section-nav .nav-seg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            /* 每段是一条横向渐变；用 clip-path 揭示进度，渐变不会被压扁 */
+            background: var(--seg-color, #647c8c);
+            clip-path: inset(0 calc((1 - var(--fill, 0)) * 100%) 0 0);
+            transition: clip-path 0.2s ease;
+            z-index: 0;
+        }
+
+        #section-nav .nav-seg > span {
+            position: relative;
+            z-index: 1;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #section-nav .nav-seg.active {
+            font-weight: 700;
+        }
+
+        #section-nav .nav-seg:hover > span {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        /* 返回 Teaching 总览 / 视频入口 */
+        #back-link,
+        #video-link {
+            position: fixed;
+            top: 14px;
+            z-index: 101;
+            padding: 6px 12px;
+            border-radius: 14px;
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.85);
+            color: #666;
+            font: 13px 'Lato', 'SimHei', sans-serif;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        #back-link {
+            left: 14px;
+        }
+
+        #back-link:hover {
+            background: #fff;
+            color: #0f172a;
+        }
+
+        #video-link {
+            right: 14px;
+            background: #00a1d6;
+            border-color: #00a1d6;
+            color: #fff;
+        }
+
+        #video-link:hover {
+            background: #008cc0;
+        }
+    </style>
+    <link rel="stylesheet" href="./static/katex/katex.min.css">
+    <script defer src="./static/katex/katex.min.js"></script>
+    <script defer src="./static/katex/auto-render.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+
+    <link rel="stylesheet" href="./static/reveal/reveal.css">
+    <link rel="stylesheet" href="./static/reveal/theme/simple.css" id="theme">
+    <link rel="stylesheet" href="./static/jyy/jyy.css">
+    <style>
+        /* 必须放在 reveal.css 之后才能覆盖默认定位：
+           翻页控件上移，页码放到右下角、导航条上方 */
+        .reveal .controls {
+            bottom: 104px;
+        }
+
+        .reveal .slide-number {
+            top: auto;
+            right: 14px;
+            bottom: 56px;
+        }
+    </style>
+
+</head>
+
+<body class="d-flex flex-column h-100">
+
+    <a id="back-link" href="../teaching.html">&larr; Teaching</a>
+    
+
+    <div class="reveal">
+        <div class="slides">
+            <section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">高斯消元法</h1>
+<blockquote>
+<blockquote>
+<p class="font-serif my-1">姚军</p>
+</blockquote>
+</blockquote>
+<p class="font-serif my-1">把线性方程组一步一步化成能直接读出答案的形状</p></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">目录</h2>
+<ol>
+<li class="ml-8">手算消元：两式相加为什么合法</li>
+<li class="ml-8">行阶梯形：定义、主元与正反例</li>
+<li class="ml-8">初等行变换：三种操作与可逆性</li>
+<li class="ml-8">例 1：把 $4\times 4$ 矩阵化成阶梯形</li>
+<li class="ml-8">矩阵形式：$Ax=b$ 与增广矩阵</li>
+<li class="ml-8">行等价：消元为什么不改变解</li>
+<li class="ml-8">高斯消元：无解、唯一解、无穷多解</li>
+<li class="ml-8">小结、练习与延伸</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">二元方程组：消元就是"加减"</h2>
+<p class="font-serif my-1">$$
+\begin{cases}
+2x+y=4\\
+x-y=-1
+\end{cases}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">两个未知数、两个方程，几何上是两条直线的交点</li>
+<li class="ml-8">中学的做法：两式相加，$y$ 就被消掉了</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">$$
+3x=3\ \Longrightarrow\ x=1,\quad y=2
+$$</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">消元为什么合法</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">两个成立的等式相加，得到的仍然是成立的等式</li>
+<li class="ml-8">等式两边同乘一个数，仍然是等式</li>
+<li class="ml-8">反复使用这两条，就能让某些未知数从某些方程里消失</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">真正的难点不在"能不能消"，而在：100 个未知数、100 个方程时，怎么<red>按固定顺序机械地消</red>。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">于是需要三件东西</h2>
+<ol>
+<li class="ml-8">把未知数的名字暂时丢掉，只留下系数和常数项 → <strong>矩阵</strong></li>
+<li class="ml-8">把"消"的动作写成固定规则 → <strong>初等行变换</strong></li>
+<li class="ml-8">明确"消干净"是什么样子 → <strong>行阶梯形</strong></li>
+</ol>
+<p class="font-serif my-1">这三件事凑齐，就得到了高斯消元法。</p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="echelon-form" class="text-2xl mt-2 font-sans">行阶梯形 Echelon Form</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">行阶梯形的定义</h2>
+<p class="font-serif my-1">设 $B$ 是一个 $m\times n$ 的矩阵。称 $B$ 处于<strong>行阶梯形</strong>，当且仅当下面两条同时成立：</p>
+<ol>
+<li class="ml-8">若 $B$ 中存在元素全为 0 的行，则这些行必须<strong>连续地</strong>排在矩阵的最底部。</li>
+<li class="ml-8">对 $i\in[1,m-1]$，第 $i$ 行最左边的非零元所在列，<strong>严格小于</strong>第 $i+1$ 行最左边的非零元所在列。</li>
+</ol><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">第 1 条：零行不许夹在非零行中间</li>
+<li class="ml-8">第 2 条：从上往下，主元的位置只能往右走</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">主元：阶梯上的脚印</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">每一行最左边的非零元称为该行的<strong>主元</strong>（pivot）</li>
+<li class="ml-8">第 2 条等价于：主元所在的列号严格递增</li>
+<li class="ml-8">没有主元的行只能是全零行，并且堆在最下面</li>
+<li class="ml-8">主元的个数就是阶梯的级数，后面用它来数"真正有效"的方程有几个</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个是行阶梯形</h2>
+<p class="font-serif my-1">$$
+B_1=\begin{bmatrix}
+1&amp;2&amp;3&amp;4\\
+0&amp;5&amp;6&amp;7\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix},\quad
+B_2=\begin{bmatrix}
+1&amp;2&amp;3&amp;4\\
+0&amp;0&amp;6&amp;7\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix},\quad
+B_3=\begin{bmatrix}
+1&amp;2&amp;3&amp;4\\
+0&amp;0&amp;6&amp;7\\
+0&amp;0&amp;0&amp;0
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">$B_1$：主元落在列 1、2、4，允许"跳列"</li>
+<li class="ml-8">$B_2$：主元落在列 1、3、4</li>
+<li class="ml-8">$B_3$：主元落在列 1、3，最后一行是全零行</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三个不是行阶梯形</h2>
+<p class="font-serif my-1">$$
+\begin{bmatrix}
+1&amp;2&amp;3&amp;4\\
+0&amp;5&amp;6&amp;7\\
+3&amp;0&amp;0&amp;1
+\end{bmatrix},\quad
+\begin{bmatrix}
+0&amp;2&amp;3&amp;4\\
+0&amp;2&amp;6&amp;7\\
+0&amp;0&amp;0&amp;1
+\end{bmatrix},\quad
+\begin{bmatrix}
+0&amp;0&amp;0&amp;0\\
+1&amp;2&amp;3&amp;4\\
+0&amp;0&amp;6&amp;7
+\end{bmatrix}
+$$</p><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">第 1 个：第 3 行主元落在列 1，没有"严格靠右"</li>
+<li class="ml-8">第 2 个：第 1、2 行主元都在列 2，没有严格递进</li>
+<li class="ml-8">第 3 个：全零行跑到了第一行，违反第 1 条</li>
+</ul></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">初等行变换</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三种允许的动作</h2>
+<p class="font-serif my-1">对矩阵 $B$ 的初等行变换只有三种：</p>
+<ol>
+<li class="ml-8">交换两行：$r_i\leftrightarrow r_j$</li>
+<li class="ml-8">把一行的所有数乘以同一个非零常数：$r_i\leftarrow c\,r_i,\ c\neq 0$</li>
+<li class="ml-8">把一行加上另一行：$r_i\leftarrow r_i+r_j$，更常用的是 $r_i\leftarrow c\,r_i+r_j$</li>
+</ol><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">第 2 种操作里 $c$ 必须非零，否则这一步没法还原</li>
+<li class="ml-8">第 3 种操作本身就是"某一行的倍数加到另一行"，消元全靠它</li>
+</ul></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">为什么解不会被改变</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">交换两行：只是交换两个方程的位置，解的集合当然不变</li>
+<li class="ml-8">一行的系数与常数项同乘 $c$：等式仍成立，再乘 $1/c$ 就还原</li>
+<li class="ml-8">一行加到另一行：两个成立的等式相加仍是等式，做减法即可还原</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">每一次初等行变换都是<strong>可逆</strong>的，所以既不引入新解，也不丢解。</p>
+<p class="font-serif my-1">这是全部消元法的合法性来源。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">只能动行，不能动列</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">行对应方程，列对应未知数</li>
+<li class="ml-8">交换两列等价于给两个未知数改名</li>
+<li class="ml-8">某一列乘 $c$ 等价于把一个未知数缩放</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">列变换并不是不能做，而是它会<strong>改变未知量的含义</strong>。所以本讲的算法只用行变换。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一个保证</h2>
+<p class="font-serif my-1"><strong>定理</strong>：任意矩阵都能仅通过初等行变换化为行阶梯形。</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">这就保证了"消元一定能做完"</li>
+<li class="ml-8">证明是构造性的：下面用同一个 $4\times 4$ 的例子把过程走一遍</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="1" class="text-2xl mt-2 font-sans">例 1：把矩阵化成行阶梯形</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">起点</h2>
+<p class="font-serif my-1">$$
+A=\begin{bmatrix}
+0&amp;3&amp;0&amp;4\\
+2&amp;1&amp;6&amp;3\\
+1&amp;0&amp;5&amp;1\\
+0&amp;8&amp;3&amp;2
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">第 1 行的主元落在列 2，第 2 行的主元却落在列 1</li>
+<li class="ml-8">违反第 2 条，所以先把行的顺序理正</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">做法：主元列号小的行换到上面去</p></div></div></section><section><div><h2 id="1-12" class="text-xl mt-2 pb-2 font-sans">第 1 步：交换第 1、2 行</h2>
+<p class="font-serif my-1">$$
+r_1\leftrightarrow r_2:
+\quad
+\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+1&amp;0&amp;5&amp;1\\
+0&amp;3&amp;0&amp;4\\
+0&amp;8&amp;3&amp;2
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">现在第 1 行主元落在列 1</li>
+<li class="ml-8">第 3、4 行的主元都在列 2，排在后面正好</li>
+</ul></div></section><section><div><h2 id="2-2" class="text-xl mt-2 pb-2 font-sans">第 2 步：消掉第 2 行的首元</h2>
+<p class="font-serif my-1">$$
+r_2\leftarrow -\tfrac12 r_1+r_2:
+\quad
+\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;3&amp;0&amp;4\\
+0&amp;8&amp;3&amp;2
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">$1-\tfrac12\cdot 2=0$，第 2 行首元被消成 0</li>
+<li class="ml-8">从此第 1 行"冻结"，后面不再碰它</li>
+</ul></div></section><section><div><h2 id="3-2-3" class="text-xl mt-2 pb-2 font-sans">第 3 步：用第 2 行消第 3 行</h2>
+<p class="font-serif my-1">$$
+r_3\leftarrow 6r_2+r_3:
+\quad
+\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;0&amp;12&amp;1\\
+0&amp;8&amp;3&amp;2
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">为什么乘 6：为了让 $6\cdot(-0.5)+3=0$</li>
+<li class="ml-8">一般地，消第 $i$ 行第 $j$ 列取 $r_i\leftarrow r_i-\frac{a_{ij}}{a_{jj}}r_j$</li>
+</ul></div></section><section><div><h2 id="4-2-4" class="text-xl mt-2 pb-2 font-sans">第 4 步：用第 2 行消第 4 行</h2>
+<p class="font-serif my-1">$$
+r_4\leftarrow 16r_2+r_4:
+\quad
+\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;0&amp;12&amp;1\\
+0&amp;0&amp;35&amp;-6
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">$16\cdot(-0.5)+8=0$</li>
+<li class="ml-8">前两列中第 3、4 行的元素已经全部变成 0</li>
+</ul></div></section><section><div><h2 id="5-3-4" class="text-xl mt-2 pb-2 font-sans">第 5 步：用第 3 行消第 4 行</h2>
+<p class="font-serif my-1">$$
+r_4\leftarrow -\tfrac{35}{12}r_3+r_4:
+\quad
+A'=\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;0&amp;12&amp;1\\
+0&amp;0&amp;0&amp;-107/12
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">主元依次落在列 1、2、3、4，严格递增</li>
+<li class="ml-8">没有全零行，所以 $A'$ 已经是行阶梯形，主元为 $2,\ -0.5,\ 12,\ -107/12$</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">把这个过程写成算法</h2>
+<div class="codehilite"><pre class="bg-gray-100 overflow-x-auto rounded p-2 mb-2 mt-2"><span/><code>for j = 1 to min(m, n):
+    在第 j 列的第 j 行及其下方找一个非零元，必要时交换到第 j 行   # 选主元
+    for i = j+1 to m:
+        ri &lt;- ri - (a[i][j] / a[j][j]) * rj                       # 消元
+</code></pre></div>
+
+<ul class="list-disc font-serif">
+<li class="ml-8">外层按列推进，内层把这一列下方的元素全部清零</li>
+<li class="ml-8">累计代价 $O(mn\min(m,n))$</li>
+<li class="ml-8">例 1 挑的是"最左非零元"；实际程序还会做<strong>部分主元</strong>：取本列绝对值最大的行交换上来，避免除以很小的数</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">线性方程组的矩阵形式</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">从方程组到矩阵乘法</h2>
+<p class="font-serif my-1">共有 $m$ 个方程、$n$ 个未知数：
+$$
+\begin{cases}
+a_{11}x_1+a_{12}x_2+\cdots+a_{1n}x_n=b_1\\
+a_{21}x_1+a_{22}x_2+\cdots+a_{2n}x_n=b_2\\
+\qquad\cdots\\
+a_{m1}x_1+a_{m2}x_2+\cdots+a_{mn}x_n=b_m
+\end{cases}
+$$</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">把系数、未知数、常数项各收进一个矩阵：
+$$
+A=\begin{bmatrix}
+a_{11}&amp;a_{12}&amp;\cdots&amp;a_{1n}\\
+\vdots&amp;&amp;&amp;\vdots\\
+a_{m1}&amp;a_{m2}&amp;\cdots&amp;a_{mn}
+\end{bmatrix},\quad
+x=\begin{bmatrix}x_1\\\vdots\\x_n\end{bmatrix},\quad
+b=\begin{bmatrix}b_1\\\vdots\\b_m\end{bmatrix}
+$$</p></div></div></section><section><div><h2 id="ax-b" class="text-xl mt-2 pb-2 font-sans">Ax = b</h2>
+<p class="font-serif my-1">$$
+Ax=b
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">一次矩阵乘法同时表达了 $m$ 个方程</li>
+<li class="ml-8">$A$ 是 $m\times n$ 的系数矩阵，$x$ 是 $n$ 维未知向量，$b$ 是 $m$ 维常数向量</li>
+<li class="ml-8">在程序里，一个线性方程组就是"一个矩阵加一个向量"</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">四个必须分清的术语</h2>
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>条件</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>齐次 homogeneous</td>
+<td>$b=0$</td>
+<td>常数项全为 0</td>
+</tr>
+<tr>
+<td>非齐次 nonhomogeneous</td>
+<td>$b\neq 0$</td>
+<td>至少有一个常数项非 0</td>
+</tr>
+<tr>
+<td>相容 consistent</td>
+<td>至少有一个解</td>
+<td>有解</td>
+</tr>
+<tr>
+<td>不相容 inconsistent</td>
+<td>没有任何解</td>
+<td>无解</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">相容 / 不相容说的是"有没有解"；齐次 / 非齐次说的是"右端长什么样"。两组词互不冲突。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">增广矩阵</h2>
+<p class="font-serif my-1">把 $b$ 作为最后一列拼到 $A$ 的右边，得到<strong>增广矩阵</strong> $\tilde A$：
+$$
+\tilde A=\left[\begin{array}{ccc|c}
+a_{11}&amp;\cdots&amp;a_{1n}&amp;b_1\\
+\vdots&amp;&amp;\vdots&amp;\vdots\\
+a_{m1}&amp;\cdots&amp;a_{mn}&amp;b_m
+\end{array}\right]
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">竖线只是提醒"最后一列是常数项"，完全可以省略</li>
+<li class="ml-8">线性方程组与增广矩阵<strong>一一对应</strong></li>
+<li class="ml-8">对 $\tilde A$ 做行变换，等价于同时对系数和常数项做同样的处理</li>
+</ul></div></section><section><div><h2 id="2" class="text-xl mt-2 pb-2 font-sans">例 2</h2>
+<p class="font-serif my-1">$$
+\begin{cases}
+x_1+2x_2+3x_3=4\\
+2x_1-x_2-2x_3=2
+\end{cases}
+\qquad\Longrightarrow\qquad
+\tilde A=\begin{bmatrix}
+1&amp;2&amp;3&amp;4\\
+2&amp;-1&amp;-2&amp;2
+\end{bmatrix}
+$$
+- $A$ 是 $2\times 3$，$\tilde A$ 是 $2\times 4$
+- 2 个方程、3 个未知数：未知数比方程多，通常意味着有无穷多解（先记住这个直觉）</p></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">行等价：消元为什么不改变解</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">行等价</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">若 $\tilde A$ 能经若干次初等行变换变成 $\tilde A'$，则称二者<strong>行等价</strong></li>
+<li class="ml-8">行等价的两个增广矩阵所对应的线性方程组<strong>同解</strong></li>
+<li class="ml-8">理由就是前面那句话：每一次初等行变换都可逆</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">于是"解方程组"可以改写成"找一个行等价的、形状更好的矩阵"。</p></div></div></section><section><div><h2 id="3" class="text-xl mt-2 pb-2 font-sans">例 3：三个矩阵，同一个解集</h2>
+<p class="font-serif my-1">$$
+\begin{bmatrix}
+2&amp;-1&amp;-2&amp;2\\
+1&amp;2&amp;3&amp;4
+\end{bmatrix},\quad
+\begin{bmatrix}
+2&amp;-1&amp;-2&amp;2\\
+2&amp;4&amp;6&amp;8
+\end{bmatrix},\quad
+\begin{bmatrix}
+2&amp;-1&amp;-2&amp;2\\
+4&amp;3&amp;4&amp;10
+\end{bmatrix}
+$$</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">它们都是由例 2 的 $\tilde A$ 变换来的，猜猜各用了哪个操作：
+- 第 1 个：$r_1\leftrightarrow r_2$
+- 第 2 个：$r_2\leftarrow 2r_2$
+- 第 3 个：在上一步的基础上再做 $r_2\leftarrow r_1+r_2$</p></div></div></section><section><div><h2 id="3" class="text-xl mt-2 pb-2 font-sans">第 3 个矩阵对应的方程组</h2>
+<p class="font-serif my-1">$$
+\begin{cases}
+2x_1-x_2-2x_3=2\\
+4x_1+3x_2+4x_3=10
+\end{cases}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">它的第二个方程恰好等于 $2\times$ 原第一个方程 $+$ 原第二个方程</li>
+<li class="ml-8">与例 2 的方程组同解：把例 2 的解代回去就能验证</li>
+</ul><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">结论：方程之间可以做线性组合，解集却纹丝不动。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">高斯消元：把方程组化成阶梯形</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">思路</h2>
+<p class="font-serif my-1">给定 $Ax=b$，记增广矩阵为 $\tilde A$：</p>
+<ol>
+<li class="ml-8">只用初等行变换，把 $\tilde A$ 化成行阶梯形 $\tilde A'$</li>
+<li class="ml-8">读出 $\tilde A'$ 对应的方程组，它与原方程组同解</li>
+<li class="ml-8">看阶梯形的形状下结论：出现矛盾行则无解，否则回代求值</li>
+</ol><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">接下来的三个例子，正好对应三种结局。</p></div></div></section><section><div><h2 id="4" class="text-xl mt-2 pb-2 font-sans">例 4：无解</h2>
+<p class="font-serif my-1">$$
+\begin{cases}
+3x_2=4\\
+2x_1+x_2+6x_3=3\\
+x_1+5x_3=1\\
+8x_2+3x_3=2
+\end{cases}
+$$
+- 4 个方程、3 个未知数
+- 它的增广矩阵正是例 1 里的矩阵 (1)，阶梯形也已经算好了</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">阶梯形把矛盾暴露出来</h2>
+<p class="font-serif my-1">$$
+\left[\begin{array}{ccc|c}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;0&amp;12&amp;1\\
+0&amp;0&amp;0&amp;-107/12
+\end{array}\right]
+\quad\Longleftrightarrow\quad
+\begin{cases}
+2x_1+x_2+6x_3=3\\
+-0.5x_2+2x_3=-0.5\\
+12x_3=1\\
+0=-107/12
+\end{cases}
+$$</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">最后一个方程是 $0=-\frac{107}{12}$，无论 $x_1,x_2,x_3$ 取什么都矛盾。</p>
+<p class="font-serif my-1">所以方程组<red>无解</red>：不相容，over-determined（超定）。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">判无解的判据</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">行阶梯形中出现形如 $[\,0\ \ 0\ \ \cdots\ \ 0\ \mid\ c\,]$ 的行，且 $c\neq 0$</li>
+<li class="ml-8">它对应的方程是 $0=c$，永远不可能成立</li>
+<li class="ml-8">一旦出现，可以直接判无解，<strong>不用回代</strong></li>
+<li class="ml-8">直觉：方程比未知数多，多出来的那个与前几个冲突</li>
+</ul></div></section><section><div><h2 id="5" class="text-xl mt-2 pb-2 font-sans">例 5：唯一解</h2>
+<p class="font-serif my-1">把例 4 的第 4 个方程删掉：
+$$
+\begin{cases}
+3x_2=4\\
+2x_1+x_2+6x_3=3\\
+x_1+5x_3=1
+\end{cases}
+\qquad
+\tilde A=\begin{bmatrix}
+0&amp;3&amp;0&amp;4\\
+2&amp;1&amp;6&amp;3\\
+1&amp;0&amp;5&amp;1
+\end{bmatrix}
+$$
+- 这就是例 1 的矩阵去掉最后一行
+- 用同样的行变换，得到它的阶梯形</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">阶梯形与回代</h2>
+<p class="font-serif my-1">$$
+\left[\begin{array}{ccc|c}
+2&amp;1&amp;6&amp;3\\
+0&amp;-0.5&amp;2&amp;-0.5\\
+0&amp;0&amp;12&amp;1
+\end{array}\right]
+\quad\Longleftrightarrow\quad
+\begin{cases}
+2x_1+x_2+6x_3=3 &amp;(3)\\
+-0.5x_2+2x_3=-0.5 &amp;(4)\\
+12x_3=1 &amp;(5)
+\end{cases}
+$$</p><div class="fragment" data-fragment-index="1"><ul class="list-disc font-serif">
+<li class="ml-8">由 (5) 得 $x_3=\frac{1}{12}$</li>
+<li class="ml-8">代入 (4)：$-0.5x_2+\frac{2}{12}=-0.5$，得 $x_2=\frac{4}{3}$</li>
+<li class="ml-8">代入 (3)：$2x_1+\frac{4}{3}+\frac{6}{12}=3$，得 $x_1=\frac{7}{12}$</li>
+</ul>
+<p class="font-serif my-1">唯一解 $x=\left(\frac{7}{12},\ \frac{4}{3},\ \frac{1}{12}\right)$。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">回代为什么有效</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">阶梯形最后一个方程只含一个未知数，可以直接解出</li>
+<li class="ml-8">把它代回上一个方程，那个方程也只剩一个未知数</li>
+<li class="ml-8">逐层往上，$n$ 步解完，代价 $O(n^2)$</li>
+<li class="ml-8">前提：每个主元都非零，例 5 满足这一点</li>
+</ul></div></section><section><div><h2 id="6" class="text-xl mt-2 pb-2 font-sans">例 6：无穷多解</h2>
+<p class="font-serif my-1">$$
+\begin{cases}
+3x_2=4\\
+2x_1+x_2+6x_3=3\\
+4x_1+5x_2+12x_3=10
+\end{cases}
+$$
+- 先看关系：第 3 个方程 $=2\times$ 第 2 个方程 $+$ 第 1 个方程
+- 验算系数：$2(2x_1+x_2+6x_3)+3x_2=4x_1+5x_2+12x_3$，右端 $2\cdot 3+4=10$
+- 它没有提供任何新信息</p></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">阶梯形只剩下两个主元</h2>
+<p class="font-serif my-1">$$
+\tilde A=\begin{bmatrix}
+0&amp;3&amp;0&amp;4\\
+2&amp;1&amp;6&amp;3\\
+4&amp;5&amp;12&amp;10
+\end{bmatrix}
+\quad\longrightarrow\quad
+\begin{bmatrix}
+2&amp;1&amp;6&amp;3\\
+0&amp;3&amp;0&amp;4\\
+0&amp;0&amp;0&amp;0
+\end{bmatrix}
+$$</p>
+<ul class="list-disc font-serif">
+<li class="ml-8">第 3 行全为零，只剩 2 个有效方程</li>
+<li class="ml-8">主元 2 个、未知数 3 个，于是有 $3-2=1$ 个<strong>自由变量</strong></li>
+<li class="ml-8">方程不够用，必然有无穷多解：under-determined（欠定）</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">写出通解</h2>
+<p class="font-serif my-1">令自由变量 $x_3=t$，其中 $t\in\mathbb{R}$：
+$$
+3x_2=4\ \Rightarrow\ x_2=\frac{4}{3},
+\qquad
+2x_1=3-\frac{4}{3}-6t\ \Rightarrow\ x_1=\frac{5}{6}-3t
+$$
+$$
+x=\begin{bmatrix}
+\frac{5}{6}-3t\\
+\frac{4}{3}\\
+t
+\end{bmatrix},\quad t\in\mathbb{R}
+$$</p><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">一个自由变量对应一条直线：解集是 1 维的，而不是一个点。一般地，解集的自由度 $=$ 未知数个数 $-$ 主元个数。</p></div></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">小结</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">三种结局，一眼看穿</h2>
+<table>
+<thead>
+<tr>
+<th>阶梯形里看到什么</th>
+<th>解的情况</th>
+<th>术语</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有行 $[\,0\ \cdots\ 0\mid c\,]$ 且 $c\neq 0$</td>
+<td>无解</td>
+<td>不相容、over-determined</td>
+</tr>
+<tr>
+<td>无零行，且每一列都有主元</td>
+<td>唯一解</td>
+<td>相容、determined</td>
+</tr>
+<tr>
+<td>无矛盾行，但有列没有主元</td>
+<td>无穷多解</td>
+<td>under-determined，含自由变量</td>
+</tr>
+</tbody>
+</table><div class="fragment" data-fragment-index="1"><p class="font-serif my-1">自由变量的个数 $=$ 未知数个数 $-$ 主元个数。</p></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">高斯消元的三步</h2>
+<ol>
+<li class="ml-8">写出增广矩阵 $\tilde A=[\,A\mid b\,]$</li>
+<li class="ml-8">只用初等行变换把它化成行阶梯形</li>
+<li class="ml-8">读结论：</li>
+<li class="ml-8">出现 $[\,0\ \cdots\ 0\mid c\,]$（$c\neq 0$）→ 无解</li>
+<li class="ml-8">否则有解，从下往上回代；没有主元的列对应的未知数取作自由参数，写出通解</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">代价与数值稳定性（延伸）</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">消元 $O(mn\min(m,n))$，回代 $O(n^2)$</li>
+<li class="ml-8">浮点运算中"除以很小的主元"会放大误差，所以每次都把本列绝对值最大的行交换上来，即<strong>部分主元法</strong>（partial pivoting）</li>
+<li class="ml-8">消元过程其实记录了 $PA=LU$；系数矩阵相同、右端向量不同时可以复用这次分解</li>
+<li class="ml-8">继续把每个主元化为 1、其所在列其余元素化为 0，得到<strong>简化行阶梯形</strong>，这就是高斯－约当消元，不必回代就能直接读出解</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">一页总结</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">行阶梯形：零行排在底部，主元列号严格递增</li>
+<li class="ml-8">初等行变换：交换、倍乘（非零）、行相加，全部可逆，所以解集不变</li>
+<li class="ml-8">行等价：消元法合法性的来源</li>
+<li class="ml-8">高斯消元：化为阶梯形，判矛盾，回代求解</li>
+<li class="ml-8">解的三种可能，全都写在阶梯形的形状里</li>
+</ul></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">参考</h2>
+<ul class="list-disc font-serif">
+<li class="ml-8">Yufei Tao，<em>Lecture Notes: Solving Linear Systems with Gauss Elimination</em>，香港中文大学计算机科学与工程系</li>
+<li class="ml-8">本课件据该讲义整理，补充了算法伪代码、通解写法与数值稳定性讨论</li>
+</ul></div></section></section><section><section><div class="center middle"><div style="width:100%"><div><h1 id="_1" class="text-2xl mt-2 font-sans">练习</h1></div></div></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">练习一：动笔算</h2>
+<ol>
+<li class="ml-8">把 $\begin{bmatrix}1&amp;2&amp;3\2&amp;4&amp;7\3&amp;6&amp;10\end{bmatrix}$ 化成行阶梯形，指出主元落在哪几列。</li>
+<li class="ml-8">解 $\begin{cases}x+y+z=6\ 2x-y+z=3\ x+2y-2z=-1\end{cases}$，并说明解为什么唯一。</li>
+<li class="ml-8">把 $x_1+2x_2=3,\ 2x_1+4x_2=6$ 化成阶梯形，写出通解。</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">练习二：想清楚</h2>
+<ol>
+<li class="ml-8">行阶梯形允许“跳列”（主元所在列不连续），为什么还叫阶梯形？</li>
+<li class="ml-8">如果允许把某一列乘一个非零常数，方程组的解会怎么变？</li>
+<li class="ml-8">证明：齐次方程组 $Ax=0$ 一定有解，并且有非零解当且仅当存在自由变量。</li>
+<li class="ml-8">一个 $3\times 5$ 的矩阵最多有几个主元？此时方程组可能有唯一解吗？</li>
+</ol></div></section><section><div><h2 id="_1" class="text-xl mt-2 pb-2 font-sans">谢谢</h2></div></section></section>
+        </div>
+    </div>
+
+    <nav id="section-nav">
+        
+        <span class="nav-seg" data-h="0" title="高斯消元法"><span>高斯消元法</span></span>
+        
+        <span class="nav-seg" data-h="1" title="行阶梯形 Echelon Form"><span>行阶梯形 Echelon Form</span></span>
+        
+        <span class="nav-seg" data-h="2" title="初等行变换"><span>初等行变换</span></span>
+        
+        <span class="nav-seg" data-h="3" title="例 1：把矩阵化成行阶梯形"><span>例 1：把矩阵化成行阶梯形</span></span>
+        
+        <span class="nav-seg" data-h="4" title="线性方程组的矩阵形式"><span>线性方程组的矩阵形式</span></span>
+        
+        <span class="nav-seg" data-h="5" title="行等价：消元为什么不改变解"><span>行等价：消元为什么不改变解</span></span>
+        
+        <span class="nav-seg" data-h="6" title="高斯消元：把方程组化成阶梯形"><span>高斯消元：把方程组化成阶梯形</span></span>
+        
+        <span class="nav-seg" data-h="7" title="小结"><span>小结</span></span>
+        
+        <span class="nav-seg" data-h="8" title="练习"><span>练习</span></span>
+        
+    </nav>
+
+    <script src="./static/reveal/reveal.js"></script>
+
+    <script>
+        Reveal.initialize({
+
+            width: 1024, height: 768,
+
+            slideNumber: 'c/t',
+            controlsTutorial: false,
+            progress: false,
+            hash: true,
+            center: false,
+            autoAnimateUnmatched: true,
+            autoAnimateEasing: 'ease-out',
+            autoAnimateDuration: 0.3,
+            transitionSpeed: 'fast'
+        });
+
+        function slideKey(h, v) { return h + ':' + v; }
+
+        var allSlides = [];
+        var lastVertical = {};
+        document.querySelectorAll('.reveal .slides > section').forEach(function(section, h) {
+            var verticals = Array.prototype.filter.call(section.children, function(child) {
+                return child.tagName === 'SECTION';
+            });
+            if (verticals.length) {
+                verticals.forEach(function(el, v) { allSlides.push({ h: h, v: v, el: el }); });
+                lastVertical[h] = verticals.length - 1;
+            } else {
+                allSlides.push({ h: h, v: 0, el: section });
+                lastVertical[h] = 0;
+            }
+        });
+
+        var order = {};
+        allSlides.forEach(function(slide, index) { order[slideKey(slide.h, slide.v)] = index; });
+        var lastH = allSlides.length ? allSlides[allSlides.length - 1].h : 0;
+        var progressSlides = allSlides.filter(function(slide) {
+            var heading = slide.el.querySelector('h1, h2, h3, h4');
+            var title = heading ? heading.textContent.trim() : '';
+            return !(slide.h === 0 && slide.v === 0)
+                && title !== '目录'
+                && !(slide.h === lastH && slide.v === lastVertical[lastH]);
+        });
+        var progressIndex = {};
+        progressSlides.forEach(function(slide, index) {
+            progressIndex[slideKey(slide.h, slide.v)] = index;
+        });
+        var firstOrder = progressSlides.length ? order[slideKey(progressSlides[0].h, progressSlides[0].v)] : -1;
+
+        var segments = document.querySelectorAll('#section-nav .nav-seg');
+        // 莫兰迪七色：每章直接平铺一个原色（不混色），超过 7 章循环重复。
+        var segmentColors = [
+            '#647c8c', '#829a9b', '#a1aa8b', '#c2a982',
+            '#b58f91', '#998ca8', '#8295b2'
+        ];
+        var chapterPages = [];
+        var chapterStarts = [];
+        progressSlides.forEach(function(slide) {
+            chapterPages[slide.h] = (chapterPages[slide.h] || 0) + 1;
+        });
+        var offset = 0;
+        segments.forEach(function(seg, i) {
+            var count = chapterPages[i] || 0;
+            var color = segmentColors[i % segmentColors.length];
+            chapterStarts[i] = offset;
+            offset += count;
+            seg.style.flex = count + ' 1 0';
+            seg.style.setProperty('--seg-color', color);
+            seg.style.setProperty('--seg-tint', color + '33');
+        });
+
+        function currentPageIndex(indices) {
+            var key = slideKey(indices.h, indices.v);
+            if (progressIndex.hasOwnProperty(key)) return progressIndex[key];
+            return (order[key] !== undefined && order[key] <= firstOrder) ? -1 : progressSlides.length;
+        }
+
+        Reveal.on('ready', function() { updateNav(); });
+        Reveal.on('slidechanged', function() { updateNav(); });
+
+        function updateNav() {
+            var indices = Reveal.getIndices();
+            var page = currentPageIndex(indices);
+            segments.forEach(function(seg, i) {
+                seg.classList.toggle('active', i === indices.h);
+                var count = chapterPages[i] || 0;
+                var start = chapterStarts[i];
+                var fill = count === 0 ? 0 :
+                    page < start ? 0 :
+                    page >= start + count ? 1 :
+                    (page - start + 1) / count;
+                seg.style.setProperty('--fill', fill);
+            });
+        }
+
+        document.querySelectorAll('#section-nav .nav-seg').forEach(function(seg) {
+            seg.addEventListener('click', function() {
+                Reveal.slide(parseInt(this.dataset.h), 0);
+            });
+        });
+    </script>
+</body>
+
+</html>

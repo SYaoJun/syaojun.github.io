@@ -5,7 +5,7 @@
 }
 
 .reveal .slides {
-    border: 1.5px #ddd solid;
+    border: 1.5px #e2e8f0 solid;
     border-radius: 7px;
     text-align: left;
     font-weight: 300;
@@ -52,11 +52,11 @@
 }
 
 .reveal th {
-    background-color: #eee;
+    background-color: #e2e8f0;
 }
 
 .reveal tr:nth-child(even) {
-    background-color: #efffff;
+    background-color: #f8fafc;
 }
 
 .reveal h1,
@@ -84,7 +84,9 @@
 
 .reveal h2 {
     font-size: 48px;
-    border-bottom: 2px solid rgb(106, 0, 95);
+    /* 莫兰迪灰调的渐变标题线：石板蓝 → 灰紫 */
+    border-bottom: 2px solid transparent;
+    border-image: linear-gradient(90deg, #647c8c, #998ca8) 1;
     padding-bottom: 5px;
 }
 
@@ -110,7 +112,7 @@
 .reveal pre {
     font-size: 28px;
 
-    background-color: #eee;
+    background-color: #f1f5f9;
 
     border-radius: 3mm;
     padding: 10px 10px 10px 10px;
@@ -126,7 +128,7 @@
 
 .reveal .middle blockquote {
     text-align: center;
-    color: rgb(106, 0, 95);
+    color: #647c8c;
     background: none;
     box-shadow: none;
 }
